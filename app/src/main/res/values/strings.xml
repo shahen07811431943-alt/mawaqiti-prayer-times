@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Mawaqiti</string>
+    <string name="foundation_subtitle">Prayer times, thoughtfully designed</string>
+    <string name="foundation_status">Project foundation</string>
+    <string name="foundation_description">The native Android foundation is ready. Prayer calculation and notifications will be added and verified in the next phases.</string>
+    <string name="prayer_preview">Daily prayers</string>
+    <string name="fajr">Fajr</string>
+    <string name="sunrise">Sunrise</string>
+    <string name="dhuhr">Dhuhr</string>
+    <string name="asr">Asr</string>
+    <string name="maghrib">Maghrib</string>
+    <string name="isha">Isha</string>
+    <string name="phase_one_note">Phase 1 • Foundation build • Times will appear after the prayer calculation engine is implemented.</string>
+</resources>
