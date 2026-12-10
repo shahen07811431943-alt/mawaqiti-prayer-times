@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -57,7 +58,7 @@ private fun MawaqitiApp() {
             NavigationBar(containerColor=surface) {
                 listOf(Page.HOME, Page.MOSQUES, Page.QIBLA, Page.MENU).forEach { p ->
                     NavigationBarItem(selected=page==p, onClick={page=p}, icon={
-                        Icon(when(p){Page.HOME->Icons.Default.Home;Page.MOSQUES->Icons.Default.Mosque;Page.QIBLA->Icons.Default.Explore;else->Icons.Default.Menu}, null)
+                        Icon(when(p){Page.HOME->Icons.Default.Home;Page.MOSQUES->Icons.Default.AccountBalance;Page.QIBLA->Icons.Default.Explore;else->Icons.Default.Menu}, null)
                     }, label={Text(p.label, fontSize=10.sp)})
                 }
             }
@@ -144,7 +145,7 @@ private fun HomeScreen(text:Color, surface:Color, onOpen:(Page)->Unit) {
     }
 }
 @Composable
-private fun QuickAction(label:String, icon:androidx.compose.ui.graphics.vector.ImageVector, onClick:()->Unit) {
+private fun RowScope.QuickAction(label:String, icon:androidx.compose.ui.graphics.vector.ImageVector, onClick:()->Unit) {
     Column(Modifier.weight(1f).background(Color(0xFFE8E0CD), RoundedCornerShape(16.dp)).clickable(onClick=onClick).padding(12.dp), horizontalAlignment=Alignment.CenterHorizontally) {
         Icon(icon, null, tint=Emerald); Text(label, color=Deep, fontSize=11.sp, textAlign=TextAlign.Center)
     }
