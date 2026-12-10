@@ -23,6 +23,10 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The action's default package list includes the obsolete 'tools' package.
+          # Install only platform-tools here; install the API/build-tools below.
+          packages: platform-tools
 
       - name: Install Android SDK packages
         run: |
