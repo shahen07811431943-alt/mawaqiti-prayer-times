@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">مواقيتي</string>
+    <string name="foundation_subtitle">مواقيت الصلاة بتصميم هادئ وواضح</string>
+    <string name="foundation_status">تأسيس المشروع</string>
+    <string name="foundation_description">تم إعداد البنية الأصلية لتطبيق Android. ستضاف حسابات الصلاة والتنبيهات وتُختبر في المراحل التالية.</string>
+    <string name="prayer_preview">الصلوات اليومية</string>
+    <string name="fajr">الفجر</string>
+    <string name="sunrise">الشروق</string>
+    <string name="dhuhr">الظهر</string>
+    <string name="asr">العصر</string>
+    <string name="maghrib">المغرب</string>
+    <string name="isha">العشاء</string>
+    <string name="phase_one_note">المرحلة الأولى • تأسيس المشروع • ستظهر الأوقات بعد تنفيذ محرك حساب الصلاة.</string>
+</resources>
