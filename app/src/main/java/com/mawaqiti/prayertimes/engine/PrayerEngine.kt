@@ -36,18 +36,20 @@ data class PrayerTimes(
 
 class PrayerEngine(
     private val config: PrayerConfig = PrayerConfig(),
-    private val horizonAngle: (Double) -> Double = { 0.0 }
+    private val horizonAngle: (Double) -> Double = { 0.0 },
+    private val seasonalTwilightProfile: SeasonalTwilightProfile? = null
 ) {
     companion object {
         /** Creates a calculation engine backed by a previously computed local skyline. */
         fun usingProfile(
             profile: HorizonProfile,
-            config: PrayerConfig = PrayerConfig()
+            config: PrayerConfig = PrayerConfig(),
+            seasonalTwilightProfile: SeasonalTwilightProfile? = null
         ): PrayerEngine {
             require(profile.missingDirectionCount == 0 && profile.incompleteDirectionCount == 0) {
                 "Cannot use an incomplete horizon profile: one or more DEM samples are missing"
             }
-            return PrayerEngine(config, profile::elevationAt)
+            return PrayerEngine(config, profile::elevationAt, seasonalTwilightProfile)
         }
     }
 
@@ -68,21 +70,24 @@ class PrayerEngine(
         val start = bounds.first
         val endExclusive = bounds.last + 1L
         val noon = findSolarNoon(start, endExclusive, point)
+        val seasonalAngles = seasonalTwilightProfile?.anglesFor(monthZeroBased + 1, point)
+        val fajrAngle = seasonalAngles?.fajrAngleDeg ?: config.fajrAngleDeg
+        val ishaAngle = seasonalAngles?.ishaAngleDeg ?: config.ishaAngleDeg
 
         val sunrise = solarCrossing(start, endExclusive, point, Crossing.RISING)
         val sunset = solarCrossing(start, endExclusive, point, Crossing.SETTING)
 
         val rawFajr = SolarEventSolver.crossing(
             start, noon ?: endExclusive, point.latitude, point.longitude,
-            { -config.fajrAngleDeg }, Crossing.RISING
+            { -fajrAngle }, Crossing.RISING
         )
         val rawIsha = SolarEventSolver.crossing(
             noon ?: start, endExclusive, point.latitude, point.longitude,
-            { -config.ishaAngleDeg }, Crossing.SETTING
+            { -ishaAngle }, Crossing.SETTING
         )
 
-        val fajr = rawFajr ?: highLatitudeFajr(point, zone, sunrise)
-        val isha = rawIsha ?: highLatitudeIsha(point, zone, sunset)
+        val fajr = rawFajr ?: highLatitudeFajr(point, zone, sunrise, fajrAngle)
+        val isha = rawIsha ?: highLatitudeIsha(point, zone, sunset, ishaAngle)
 
         val declination = noon?.let {
             SolarPositionEngine.at(it, point.latitude, point.longitude).declinationDeg
@@ -124,7 +129,8 @@ class PrayerEngine(
     private fun highLatitudeFajr(
         point: GeoPoint,
         zone: TimeZone,
-        sunrise: Long?
+        sunrise: Long?,
+        angle: Double
     ): Long? {
         if (sunrise == null) return null
         val previous = Calendar.getInstance(zone).apply {
@@ -142,13 +148,14 @@ class PrayerEngine(
         ) ?: return null
         val nightLength = sunrise - previousSunset
         if (nightLength <= 0L) return null
-        return sunrise - (nightLength * nightPortion(config.fajrAngleDeg)).toLong()
+        return sunrise - (nightLength * nightPortion(angle)).toLong()
     }
 
     private fun highLatitudeIsha(
         point: GeoPoint,
         zone: TimeZone,
-        sunset: Long?
+        sunset: Long?,
+        angle: Double
     ): Long? {
         if (sunset == null) return null
         val next = Calendar.getInstance(zone).apply {
@@ -166,7 +173,7 @@ class PrayerEngine(
         ) ?: return null
         val nightLength = nextSunrise - sunset
         if (nightLength <= 0L) return null
-        return sunset + (nightLength * nightPortion(config.ishaAngleDeg)).toLong()
+        return sunset + (nightLength * nightPortion(angle)).toLong()
     }
 
     private fun nightPortion(angle: Double): Double = when (config.highLatitudeRule) {
