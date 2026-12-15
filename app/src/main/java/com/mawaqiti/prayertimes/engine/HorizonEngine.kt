@@ -75,8 +75,11 @@ class HorizonEngine(
         nearStepMeters: Double = 90.0
     ): HorizonProfile {
         require(azimuthStepDeg in 0.25..10.0)
-        require((360.0 / azimuthStepDeg) % 1.0 == 0.0)
-        val count = (360.0 / azimuthStepDeg).roundToInt()
+        val rayCount = 360.0 / azimuthStepDeg
+        require(kotlin.math.abs(rayCount - rayCount.roundToInt()) < 1e-9) {
+            "Azimuth step must divide 360 degrees evenly"
+        }
+        val count = rayCount.roundToInt()
         val points = (0 until count).map { index ->
             horizonAt(
                 observer = observer,
@@ -141,6 +144,13 @@ data class HorizonProfile(
         require(eyeHeightMeters >= 0.0 && maxDistanceMeters > 0.0 && azimuthStepDeg > 0.0)
         require(points.isNotEmpty())
     }
+
+    /** Fraction of azimuth rays with at least one valid DEM sample. This does not prove full radial DEM coverage. */
+    val directionalCoverageRatio: Double
+        get() = points.count { it.distanceMeters > 0.0 }.toDouble() / points.size
+
+    val missingDirectionCount: Int
+        get() = points.count { it.distanceMeters <= 0.0 }
 
     fun elevationAt(azimuthDeg: Double): Double {
         val normalized = ((azimuthDeg % 360.0) + 360.0) % 360.0
