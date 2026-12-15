@@ -51,7 +51,7 @@ class ExternalReferenceEngineTest {
         ).solarNoon
         val referenceTransit = AdhanReferenceEngine.calculate(
             2024,
-            3,
+            2,
             20,
             point,
             fajrAngleDeg = 17.5,
