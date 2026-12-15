@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -24,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,7 +59,7 @@ fun MawaqitiApp(point: GeoPoint?, onRequestLocation: () -> Unit) {
     var loadingToday by remember { mutableStateOf(false) }
     var loadingMonth by remember { mutableStateOf(false) }
     var loadingAnnual by remember { mutableStateOf(false) }
-    var annualRequested by remember { mutableStateOf(false) }
+    var annualRequestId by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(point, year, month, day, zoneId) {
         todayResult = null
@@ -82,8 +82,8 @@ fun MawaqitiApp(point: GeoPoint?, onRequestLocation: () -> Unit) {
         }
     }
 
-    LaunchedEffect(point, year, zoneId, annualRequested) {
-        if (annualRequested && point != null) {
+    LaunchedEffect(point, year, zoneId, annualRequestId) {
+        if (annualRequestId > 0 && point != null) {
             loadingAnnual = true
             annualReport = withContext(Dispatchers.Default) {
                 repository.compareYearToReference(year, point)
@@ -125,8 +125,8 @@ fun MawaqitiApp(point: GeoPoint?, onRequestLocation: () -> Unit) {
                     repository, onRequestLocation
                 )
                 MawaqitiTab.VALIDATION -> ValidationScreen(
-                    year, point, annualReport, loadingAnnual, annualRequested,
-                    onRun = { annualRequested = true },
+                    year, point, annualReport, loadingAnnual, annualRequestId > 0,
+                    onRun = { annualRequestId++ },
                     onRequestLocation = onRequestLocation
                 )
             }
@@ -215,7 +215,7 @@ private fun MonthScreen(
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         listOf("يوم", "فجر", "شروق", "ظهر", "عصر", "مغرب", "عشاء").forEach {
-            Text(it, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Ui.gold)
+            Text(it, modifier = Modifier.weight(1f), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Ui.gold)
         }
     }
     HorizontalDivider()
@@ -226,12 +226,12 @@ private fun MonthScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("%02d".format(row.day), fontSize = 11.sp, color = Ui.dark)
+                Text("%02d".format(row.day), modifier = Modifier.weight(1f), fontSize = 10.sp, color = Ui.dark)
                 listOf(
                     row.calculated.fajr, row.calculated.sunrise, row.calculated.dhuhr,
                     row.calculated.asr, row.calculated.maghrib, row.calculated.isha
                 ).forEach { event ->
-                    Text(repository.format(event), fontSize = 10.sp, color = Ui.dark)
+                    Text(repository.format(event), modifier = Modifier.weight(1f), fontSize = 9.sp, color = Ui.dark)
                 }
             }
             HorizontalDivider(color = Ui.dark.copy(alpha = 0.08f))
