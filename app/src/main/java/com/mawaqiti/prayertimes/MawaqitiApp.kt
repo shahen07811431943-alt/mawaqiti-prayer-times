@@ -49,7 +49,7 @@ fun MawaqitiApp(point: GeoPoint?, onRequestLocation: () -> Unit) {
     var tab by remember { mutableStateOf(MawaqitiTab.TODAY) }
     val zoneId = TimeZone.getDefault().id
     val zone = remember(zoneId) { TimeZone.getTimeZone(zoneId) }
-    val twilightProfile = remember { SeasonalTwilightCalibrator.fromReferenceTable(2024) }
+    val twilightProfile = remember(year) { SeasonalTwilightCalibrator.fromReferenceTable(year, trainingDayParity = 0) }
     val prayerEngine = remember(twilightProfile) {
         PrayerEngine(seasonalTwilightProfile = twilightProfile)
     }
@@ -260,7 +260,9 @@ private fun ValidationScreen(
     onRequestLocation: () -> Unit
 ) {
     Text("معايرة المحرك", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ui.dark)
-    Text("مقارنة سنوية مع جدول مواقيتي المحفوظ", color = Ui.sub)
+    Text("اختبار سنوي مستقل عن أيام المعايرة", color = Ui.sub)
+    Text("الأيام الزوجية لتقدير الزوايا الموسمية، والأيام الفردية للاختبار.", color = Ui.sub, fontSize = 11.sp)
+    Text("الجدول المحفوظ لا يذكر سنة المصدر صراحة؛ تُعامل السنة المختارة كافتراض للمقارنة.", color = Ui.sub, fontSize = 11.sp)
     if (point == null) {
         LocationCard(null, onRequestLocation)
         return
@@ -273,6 +275,7 @@ private fun ValidationScreen(
         Text("تُحسب الأيام وتُقارن الأوقات الستة…", color = Ui.sub)
     } else if (requested && report != null) {
         Text("النتائج: ${report.year}", fontWeight = FontWeight.Bold, color = Ui.gold)
+        Text("أيام الاختبار: ${report.validationDayCount} (فردية)")
         Text("المقارنات المتاحة: ${report.comparedObservationCount} / ${report.expectedObservationCount}")
         Text("أوقات حسابها غير متاح: ${report.missingCalculatedCount}")
         Text("قيم مرجعية غير صالحة: ${report.missingReferenceCount}")
