@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
     private val locationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             refreshLocation()
-            if (currentPoint == null) requestFreshLocation()
+            requestFreshLocation()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         refreshLocation()
-        if (currentPoint == null) requestFreshLocation()
+        requestFreshLocation()
     }
 
     private fun refreshLocation() {
