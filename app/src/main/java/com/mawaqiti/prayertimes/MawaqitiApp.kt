@@ -199,7 +199,7 @@ private fun LocationCard(point: GeoPoint?, onRequestLocation: () -> Unit) {
                     "خط العرض: %.6f   خط الطول: %.6f".format(point.latitude, point.longitude),
                     color = Ui.dark, fontSize = 12.sp
                 )
-                Text("ارتفاع GPS: %.0f متر".format(point.elevationMeters), color = Ui.sub, fontSize = 12.sp)
+                Text(if (point.elevationKnown) "ارتفاع GPS: %.0f متر".format(point.elevationMeters) else "ارتفاع GPS غير متاح؛ يلزم نموذج ارتفاعات DEM", color = Ui.sub, fontSize = 12.sp)
             }
             Button(onClick = onRequestLocation, modifier = Modifier.padding(top = 6.dp)) {
                 Text(if (point == null) "تحديد موقعي عبر GPS" else "تحديث الموقع")
