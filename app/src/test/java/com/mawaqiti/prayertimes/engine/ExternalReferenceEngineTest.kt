@@ -44,7 +44,7 @@ class ExternalReferenceEngineTest {
         val point = GeoPoint(35.520968, 43.472522, 220.0)
         val ourTransit = PrayerEngine().calculate(
             2024,
-            2,
+            1,
             20,
             point,
             TimeZone.getTimeZone("Asia/Baghdad")
