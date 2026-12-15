@@ -5,6 +5,10 @@ import kotlin.math.*
 data class PrayerConfig(val fajrAngleDeg:Double=17.5,val ishaAngleDeg:Double=15.5,val asrShadowFactor:Double=1.0,val dhuhrOffsetMinutes:Int=5)
 data class PrayerTimes(val fajr:Long?,val sunrise:Long?,val dhuhr:Long?,val asr:Long?,val maghrib:Long?,val isha:Long?,val solarNoon:Long?)
 class PrayerEngine(private val config:PrayerConfig=PrayerConfig(),private val horizonAngle:(Double)->Double={0.0}) {
+ companion object {
+  /** Creates a calculation engine backed by a previously computed local skyline. */
+  fun usingProfile(profile:HorizonProfile,config:PrayerConfig=PrayerConfig()):PrayerEngine = PrayerEngine(config,profile::elevationAt)
+ }
  fun calculate(year:Int,monthZeroBased:Int,day:Int,point:GeoPoint,zone:TimeZone):PrayerTimes {
   require(config.fajrAngleDeg in 0.0..30.0 && config.ishaAngleDeg in 0.0..30.0 && config.asrShadowFactor>0)
   val bounds=GeoTimeEngine.localDayBounds(year,monthZeroBased,day,zone); val start=bounds.first; val end=bounds.last
