@@ -31,10 +31,30 @@ class PrayerEngine(private val config:PrayerConfig=PrayerConfig(),private val ho
   return PrayerTimes(fajr,sunrise,noon?.plus(config.dhuhrOffsetMinutes*60_000L),asr,sunset,isha,noon)
  }
  private fun findSolarNoon(start:Long,end:Long,p:GeoPoint):Long? {
-  var best=start; var max=-90.0; var t=start
-  while(t<end) { val a=SolarPositionEngine.at(t,p.latitude,p.longitude).altitudeDeg
-   if(a>max){max=a;best=t}; t+=60_000L
+  fun altitude(time:Long)=SolarPositionEngine.at(time,p.latitude,p.longitude).altitudeDeg
+  var bestTime=start
+  var maximumAltitude=-90.0
+  var time=start
+  while(time<end) {
+   val currentAltitude=altitude(time)
+   if(currentAltitude>maximumAltitude) {
+    maximumAltitude=currentAltitude
+    bestTime=time
+   }
+   time=minOf(time+60_000L,end)
   }
-  return if(max>-5.0)best else null
+  if(maximumAltitude<=-5.0) return null
+
+  // Refine the maximum inside the one-minute scan bracket instead of returning
+  // a value quantized to whole minutes.
+  var low=maxOf(start,bestTime-60_000L)
+  var high=minOf(end,bestTime+60_000L)
+  repeat(32) {
+   val third=(high-low)/3L
+   val first=low+third
+   val second=high-third
+   if(altitude(first)<altitude(second)) low=first else high=second
+  }
+  return low+(high-low)/2L
  }
 }
