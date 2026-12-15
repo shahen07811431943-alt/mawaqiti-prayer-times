@@ -42,8 +42,8 @@ object SeasonalTwilightCalibrator {
      */
     fun fromReferenceTable(
         year: Int,
-        referencePoint: GeoPoint = GeoPoint(35.520968, 43.472522, 220.0),
-        maxDistanceMeters: Double = 2_500.0,
+        referencePoint: GeoPoint = PrayerCalculationRepository.REFERENCE_POINT,
+        maxDistanceMeters: Double = PrayerCalculationRepository.REFERENCE_RADIUS_METERS,
         zone: TimeZone = TimeZone.getTimeZone("Asia/Baghdad"),
         trainingDayParity: Int = 0
     ): SeasonalTwilightProfile {
