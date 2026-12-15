@@ -1,35 +1,156 @@
 package com.mawaqiti.prayertimes.engine
+
 import kotlin.math.*
 
-fun interface ElevationSampler { fun elevationMeters(latitude:Double,longitude:Double):Double? }
-data class HorizonPoint(val azimuthDeg:Double,val elevationAngleDeg:Double,val distanceMeters:Double,val terrainElevationMeters:Double)
+fun interface ElevationSampler {
+    fun elevationMeters(latitude: Double, longitude: Double): Double?
+}
 
-/** Directional terrain horizon from DEM samples; it does not simulate atmospheric visibility. */
-class HorizonEngine(private val sampler:ElevationSampler,private val earthRadiusMeters:Double=6371008.8,private val refractionFactor:Double=7.0/6.0) {
- fun horizonAt(observer:GeoPoint,eyeHeightMeters:Double,azimuthDeg:Double,maxDistanceMeters:Double,stepMeters:Double=90.0):HorizonPoint {
-  require(eyeHeightMeters>=0 && maxDistanceMeters>0 && stepMeters>0)
-  var best=HorizonPoint(azimuthDeg,-90.0,0.0,observer.elevationMeters)
-  var d=stepMeters
-  while(d<=maxDistanceMeters) {
-   val p=destination(observer,azimuthDeg,d); val z=sampler.elevationMeters(p.latitude,p.longitude)
-   if(z!=null && z.isFinite()) {
-    val curvature=d*d/(2.0*earthRadiusMeters*refractionFactor)
-    val relative=z-(observer.elevationMeters+eyeHeightMeters)-curvature
-    val angle=Math.toDegrees(atan2(relative,d))
-    if(angle>best.elevationAngleDeg) best=HorizonPoint(azimuthDeg,angle,d,z)
-   }
-   d+=stepMeters
-  }
-  return best
- }
- fun profile(observer:GeoPoint,eyeHeightMeters:Double,maxDistanceMeters:Double,azimuthStepDeg:Int=5,stepMeters:Double=90.0):List<HorizonPoint> {
-  require(azimuthStepDeg in 1..90)
-  return (0 until 360 step azimuthStepDeg).map{horizonAt(observer,eyeHeightMeters,it.toDouble(),maxDistanceMeters,stepMeters)}
- }
- private fun destination(o:GeoPoint,bearing:Double,distance:Double):GeoPoint {
-  val a=distance/earthRadiusMeters; val b=Math.toRadians(bearing); val lat1=Math.toRadians(o.latitude); val lon1=Math.toRadians(o.longitude)
-  val lat2=asin(sin(lat1)*cos(a)+cos(lat1)*sin(a)*cos(b))
-  val lon2=lon1+atan2(sin(b)*sin(a)*cos(lat1),cos(a)-sin(lat1)*sin(lat2))
-  return GeoPoint(Math.toDegrees(lat2),((Math.toDegrees(lon2)+540)%360)-180,o.elevationMeters)
- }
+data class HorizonPoint(
+    val azimuthDeg: Double,
+    val elevationAngleDeg: Double,
+    val distanceMeters: Double,
+    val terrainElevationMeters: Double
+)
+
+/**
+ * Computes the geometric terrain skyline from DEM samples.
+ *
+ * The sampler must return elevations in metres in the same vertical datum as
+ * observer.elevationMeters. Refraction is represented once by the effective
+ * Earth radius (4/3 Earth by default); do not pre-correct DEM heights.
+ */
+class HorizonEngine(
+    private val sampler: ElevationSampler,
+    private val earthRadiusMeters: Double = 6371008.8,
+    private val refractionFactor: Double = 7.0 / 6.0
+) {
+    init {
+        require(earthRadiusMeters > 0.0 && refractionFactor > 0.0)
+    }
+
+    fun horizonAt(
+        observer: GeoPoint,
+        eyeHeightMeters: Double,
+        azimuthDeg: Double,
+        maxDistanceMeters: Double,
+        stepMeters: Double = 90.0
+    ): HorizonPoint {
+        require(observer.elevationMeters.isFinite())
+        require(eyeHeightMeters >= 0.0 && maxDistanceMeters > 0.0 && stepMeters > 0.0)
+        require(azimuthDeg.isFinite())
+
+        val azimuth = normalizeAzimuth(azimuthDeg)
+        var best = HorizonPoint(azimuth, -90.0, 0.0, observer.elevationMeters)
+        var distance = min(stepMeters, maxDistanceMeters)
+
+        while (distance <= maxDistanceMeters + 0.001) {
+            val coordinate = destination(observer, azimuth, distance)
+            val terrain = sampler.elevationMeters(coordinate.latitude, coordinate.longitude)
+            if (terrain != null && terrain.isFinite()) {
+                val curvatureDrop = distance * distance /
+                    (2.0 * earthRadiusMeters * refractionFactor)
+                val relativeHeight = terrain - (observer.elevationMeters + eyeHeightMeters) - curvatureDrop
+                val angle = Math.toDegrees(atan2(relativeHeight, distance))
+                if (angle > best.elevationAngleDeg) {
+                    best = HorizonPoint(azimuth, angle, distance, terrain)
+                }
+            }
+            if (distance >= maxDistanceMeters) break
+            distance = nextSampleDistance(distance, stepMeters, maxDistanceMeters)
+        }
+        return best
+    }
+
+    /**
+     * A full local skyline is computed once and can then be cached.
+     * Default 1-degree bins are adequate for a fast first pass; use 0.5-degree
+     * bins only when the DEM and the observation accuracy justify the cost.
+     */
+    fun buildProfile(
+        observer: GeoPoint,
+        eyeHeightMeters: Double = 1.7,
+        maxDistanceMeters: Double = 100_000.0,
+        azimuthStepDeg: Double = 1.0,
+        nearStepMeters: Double = 90.0
+    ): HorizonProfile {
+        require(azimuthStepDeg in 0.25..10.0)
+        require((360.0 / azimuthStepDeg) % 1.0 == 0.0)
+        val count = (360.0 / azimuthStepDeg).roundToInt()
+        val points = (0 until count).map { index ->
+            horizonAt(
+                observer = observer,
+                eyeHeightMeters = eyeHeightMeters,
+                azimuthDeg = index * azimuthStepDeg,
+                maxDistanceMeters = maxDistanceMeters,
+                stepMeters = nearStepMeters
+            )
+        }
+        return HorizonProfile(
+            observer = observer,
+            eyeHeightMeters = eyeHeightMeters,
+            maxDistanceMeters = maxDistanceMeters,
+            azimuthStepDeg = azimuthStepDeg,
+            points = points
+        )
+    }
+
+    private fun nextSampleDistance(current: Double, nearStep: Double, maximum: Double): Double {
+        // Dense near the observer, progressively lighter farther away.
+        val step = when {
+            current < 5_000.0 -> nearStep
+            current < 20_000.0 -> max(nearStep, 250.0)
+            else -> max(nearStep, 500.0)
+        }
+        return min(current + step, maximum)
+    }
+
+    private fun destination(observer: GeoPoint, bearingDeg: Double, distance: Double): GeoPoint {
+        val angularDistance = distance / earthRadiusMeters
+        val bearing = Math.toRadians(bearingDeg)
+        val lat1 = Math.toRadians(observer.latitude)
+        val lon1 = Math.toRadians(observer.longitude)
+        val lat2 = asin(
+            sin(lat1) * cos(angularDistance) +
+                cos(lat1) * sin(angularDistance) * cos(bearing)
+        )
+        val lon2 = lon1 + atan2(
+            sin(bearing) * sin(angularDistance) * cos(lat1),
+            cos(angularDistance) - sin(lat1) * sin(lat2)
+        )
+        return GeoPoint(
+            Math.toDegrees(lat2),
+            normalizeLongitude(Math.toDegrees(lon2)),
+            observer.elevationMeters
+        )
+    }
+
+    private fun normalizeAzimuth(value: Double) = ((value % 360.0) + 360.0) % 360.0
+    private fun normalizeLongitude(value: Double) = ((value + 540.0) % 360.0) - 180.0
+}
+
+/** Compact directional skyline. Angles are interpolated circularly across north. */
+data class HorizonProfile(
+    val observer: GeoPoint,
+    val eyeHeightMeters: Double,
+    val maxDistanceMeters: Double,
+    val azimuthStepDeg: Double,
+    val points: List<HorizonPoint>
+) {
+    init {
+        require(eyeHeightMeters >= 0.0 && maxDistanceMeters > 0.0 && azimuthStepDeg > 0.0)
+        require(points.isNotEmpty())
+    }
+
+    fun elevationAt(azimuthDeg: Double): Double {
+        val normalized = ((azimuthDeg % 360.0) + 360.0) % 360.0
+        val position = normalized / azimuthStepDeg
+        val lowerIndex = floor(position).toInt().floorMod(points.size)
+        val upperIndex = (lowerIndex + 1) % points.size
+        val fraction = position - floor(position)
+        return points[lowerIndex].elevationAngleDeg * (1.0 - fraction) +
+            points[upperIndex].elevationAngleDeg * fraction
+    }
+
+    private fun Int.floorMod(modulus: Int): Int = ((this % modulus) + modulus) % modulus
 }
