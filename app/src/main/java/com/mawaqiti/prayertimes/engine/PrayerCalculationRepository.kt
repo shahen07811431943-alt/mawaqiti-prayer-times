@@ -53,7 +53,17 @@ class PrayerCalculationRepository(
     fun compareYearToReference(year: Int, point: GeoPoint, validationDayParity: Int = 1): YearCalibrationReport {
         require(year in 1900..2200) { "Year is outside the supported validation range" }
         require(validationDayParity in 0..1) { "Validation day parity must be 0 (even) or 1 (odd)" }
-        val rows = ArrayList<TimeObservation>(days * 6)
+        val validationDayCount = (1..12).sumOf { month ->
+            val calendar = GregorianCalendar(zone).apply {
+                isLenient = false
+                clear()
+                set(year, month - 1, 1, 12, 0, 0)
+            }
+            (1..calendar.getActualMaximum(Calendar.DAY_OF_MONTH)).count {
+                it % 2 == validationDayParity
+            }
+        }
+        val rows = ArrayList<TimeObservation>(validationDayCount * 6)
         var missingCalculated = 0
         var missingReference = 0
 
@@ -92,17 +102,8 @@ class PrayerCalculationRepository(
 
         return YearCalibrationReport(
             year = year,
-            expectedObservationCount = (rows.size + missingCalculated + missingReference),
-            validationDayCount = (1..12).sumOf { m ->
-                val calendar = GregorianCalendar(zone).apply {
-                    isLenient = false
-                    clear()
-                    set(year, m - 1, 1, 12, 0, 0)
-                }
-                (1..calendar.getActualMaximum(Calendar.DAY_OF_MONTH)).count {
-                    it % 2 == validationDayParity
-                }
-            },
+            expectedObservationCount = validationDayCount * 6,
+            validationDayCount = validationDayCount,
             validationDayParity = validationDayParity,
             comparedObservationCount = rows.size,
             missingCalculatedCount = missingCalculated,
