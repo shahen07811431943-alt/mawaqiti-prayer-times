@@ -47,7 +47,7 @@ class EngineIntegrationTest {
     @Test
     fun oneAdditionalObjectLengthAsrStartsBeforeTwoAdditionalLengths() {
         val point = GeoPoint(35.520968, 43.472522, 220.0)
-        val zone = TimeZone.getTimeZone("UTC")
+        val zone = TimeZone.getTimeZone("Asia/Baghdad")
         val oneLength = PrayerEngine(PrayerConfig(asrShadowFactor = 1.0))
             .calculate(2024, 2, 20, point, zone).asr
         val twoLengths = PrayerEngine(PrayerConfig(asrShadowFactor = 2.0))
@@ -110,7 +110,7 @@ class EngineIntegrationTest {
     @Test
     fun repositoryReturnsReferenceAndCalculatedEventsSeparately() {
         val repository = PrayerCalculationRepository(
-            zone = TimeZone.getTimeZone("Asia/Baghdad")
+            zone = TimeZone.getTimeZone("UTC")
         )
         val result = repository.calculateDay(
             2024, 1, 1,
