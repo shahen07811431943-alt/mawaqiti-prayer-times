@@ -131,6 +131,9 @@ class PrayerCalculationRepository(
         )
     }
 
+    fun formatReferenceTime(year: Int, month: Int, day: Int, raw: String?, eventIndex: Int): String =
+        format(parseReferenceTime(year, month, day, raw, eventIndex))
+
     fun format(epochMillis: Long?): String {
         if (epochMillis == null) return "—:—"
         val calendar = Calendar.getInstance(zone).apply { timeInMillis = epochMillis }
