@@ -32,21 +32,20 @@ class PrayerCalculationRepository(
     fun isWithinReferenceArea(point: GeoPoint): Boolean =
         GeoTimeEngine.distanceMeters(REFERENCE_POINT, point) <= REFERENCE_RADIUS_METERS
 
-    fun calculateDay(year: Int, month: Int, day: Int, point: GeoPoint): PrayerDayResult {
-        validateDate(year, month, day)
-        val calculated = engine.calculate(year, month - 1, day, point, zone)
-        return PrayerDayResult(
-            year,
-            month,
-            day,
-            calculated,
-            PrayerData.getTimes(month, day).copyOf()
-        )
+    fun calculateDay(year: Int, month: Int, day: Int, point: GeoPoint): PrayerDayResult =
+        calculateDayInZone(year, month, day, point, zone)
+
+    private fun calculateDayInZone(
+        year: Int, month: Int, day: Int, point: GeoPoint, calculationZone: TimeZone
+    ): PrayerDayResult {
+        validateDate(year, month, day, calculationZone)
+        val calculated = engine.calculate(year, month - 1, day, point, calculationZone)
+        return PrayerDayResult(year, month, day, calculated, PrayerData.getTimes(month, day).copyOf())
     }
 
     fun calculateMonth(year: Int, month: Int, point: GeoPoint): List<PrayerDayResult> {
         require(month in 1..12) { "Month must be 1..12" }
-        val calendar = GregorianCalendar(zone).apply {
+        val calendar = GregorianCalendar(referenceZone).apply {
             isLenient = false
             clear()
             set(year, month - 1, 1, 12, 0, 0)
@@ -89,7 +88,7 @@ class PrayerCalculationRepository(
         var missingReference = 0
 
         for (month in 1..12) {
-            val monthCalendar = GregorianCalendar(zone).apply {
+            val monthCalendar = GregorianCalendar(referenceZone).apply {
                 isLenient = false
                 clear()
                 set(year, month - 1, 1, 12, 0, 0)
@@ -97,7 +96,7 @@ class PrayerCalculationRepository(
             val dayCount = monthCalendar.getActualMaximum(Calendar.DAY_OF_MONTH)
             for (day in 1..dayCount) {
                 val isValidationDay = day % 2 == validationDayParity
-                val result = calculateDay(year, month, day, point)
+                val result = calculateDayInZone(year, month, day, point, referenceZone)
                 val calculated = listOf(
                     result.calculated.fajr,
                     result.calculated.sunrise,
@@ -187,10 +186,10 @@ class PrayerCalculationRepository(
         }
     }
 
-    private fun validateDate(year: Int, month: Int, day: Int) {
+    private fun validateDate(year: Int, month: Int, day: Int, validationZone: TimeZone = zone) {
         require(month in 1..12) { "Month must be 1..12" }
         require(day >= 1) { "Day must be positive" }
-        GregorianCalendar(zone).apply {
+        GregorianCalendar(validationZone).apply {
             isLenient = false
             clear()
             set(year, month - 1, day, 12, 0, 0)
