@@ -1,6 +1,7 @@
 package com.mawaqiti.prayertimes.engine
 
 import java.util.Calendar
+import java.util.GregorianCalendar
 import java.util.TimeZone
 import kotlin.math.*
 
@@ -61,6 +62,12 @@ class PrayerEngine(
         zone: TimeZone
     ): PrayerTimes {
         require(monthZeroBased in 0..11)
+        GregorianCalendar(zone).apply {
+            isLenient = false
+            clear()
+            set(year, monthZeroBased, day, 12, 0, 0)
+            timeInMillis
+        }
         require(config.fajrAngleDeg.isFinite() && config.fajrAngleDeg in 0.0..30.0)
         require(config.ishaAngleDeg.isFinite() && config.ishaAngleDeg in 0.0..30.0)
         require(config.asrShadowFactor.isFinite() && config.asrShadowFactor > 0.0)
