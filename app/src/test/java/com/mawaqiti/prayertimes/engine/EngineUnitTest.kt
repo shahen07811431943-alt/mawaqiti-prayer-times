@@ -64,12 +64,12 @@ class EngineUnitTest {
         val profile = HorizonEngine(ElevationSampler { _, _ -> null }).buildProfile(
             GeoPoint(0.0, 0.0),
             maxDistanceMeters = 90.0,
-            azimuthStepDeg = 90.0,
+            azimuthStepDeg = 1.0,
             nearStepMeters = 90.0
         )
         assertEquals(0.0, profile.directionalCoverageRatio, 0.0001)
-        assertEquals(4, profile.missingDirectionCount)
-        assertEquals(4, profile.incompleteDirectionCount)
+        assertEquals(360, profile.missingDirectionCount)
+        assertEquals(360, profile.incompleteDirectionCount)
         try {
             PrayerEngine.usingProfile(profile)
             fail("Incomplete profile must be rejected")
