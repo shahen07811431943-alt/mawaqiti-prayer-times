@@ -138,7 +138,7 @@ fun MawaqitiApp(point: GeoPoint?, onRequestLocation: () -> Unit) {
                     repository, onRequestLocation
                 )
                 MawaqitiTab.VALIDATION -> ValidationScreen(
-                    year, point, annualReport, loadingAnnual, annualRequestId > 0,
+                    year, point, repository, annualReport, loadingAnnual, annualRequestId > 0,
                     onRun = { annualRequestId++ },
                     onRequestLocation = onRequestLocation
                 )
@@ -266,7 +266,7 @@ private fun MonthScreen(
 
 @Composable
 private fun ValidationScreen(
-    year: Int, point: GeoPoint?, report: YearCalibrationReport?,
+    year: Int, point: GeoPoint?, repository: PrayerCalculationRepository, report: YearCalibrationReport?,
     loading: Boolean, requested: Boolean, onRun: () -> Unit,
     onRequestLocation: () -> Unit
 ) {
@@ -276,6 +276,10 @@ private fun ValidationScreen(
     Text("الجدول المحفوظ لا يذكر سنة المصدر صراحة؛ تُعامل السنة المختارة كافتراض للمقارنة.", color = Ui.sub, fontSize = 11.sp)
     if (point == null) {
         LocationCard(null, onRequestLocation)
+        return
+    }
+    if (!repository.isWithinReferenceArea(point)) {
+        Text("المقارنة مع جدول مواقيتي متاحة فقط قرب موقع الجدول الأصلي (ضمن 2.5 كم). موقعك الحالي خارج هذه المنطقة.", color = Ui.sub)
         return
     }
     Button(onClick = onRun, modifier = Modifier.padding(vertical = 10.dp)) {
