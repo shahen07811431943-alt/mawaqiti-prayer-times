@@ -7,7 +7,12 @@ data class PrayerTimes(val fajr:Long?,val sunrise:Long?,val dhuhr:Long?,val asr:
 class PrayerEngine(private val config:PrayerConfig=PrayerConfig(),private val horizonAngle:(Double)->Double={0.0}) {
  companion object {
   /** Creates a calculation engine backed by a previously computed local skyline. */
-  fun usingProfile(profile:HorizonProfile,config:PrayerConfig=PrayerConfig()):PrayerEngine = PrayerEngine(config,profile::elevationAt)
+  fun usingProfile(profile:HorizonProfile,config:PrayerConfig=PrayerConfig()):PrayerEngine {
+   require(profile.missingDirectionCount == 0) {
+    "Cannot use an incomplete horizon profile: one or more azimuth directions have no DEM samples"
+   }
+   return PrayerEngine(config,profile::elevationAt)
+  }
  }
  fun calculate(year:Int,monthZeroBased:Int,day:Int,point:GeoPoint,zone:TimeZone):PrayerTimes {
   require(config.fajrAngleDeg in 0.0..30.0 && config.ishaAngleDeg in 0.0..30.0 && config.asrShadowFactor>0)
