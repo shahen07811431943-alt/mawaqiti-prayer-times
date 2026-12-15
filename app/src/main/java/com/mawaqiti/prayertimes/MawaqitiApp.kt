@@ -60,6 +60,7 @@ fun MawaqitiApp(point: GeoPoint?, onRequestLocation: () -> Unit) {
     val year = now.get(Calendar.YEAR)
     val month = now.get(Calendar.MONTH) + 1
     val day = now.get(Calendar.DAY_OF_MONTH)
+    val seasonalCalibrationApplied = point?.let { twilightProfile.anglesFor(month, it) != null } ?: false
 
     var todayResult by remember { mutableStateOf<PrayerDayResult?>(null) }
     var monthResults by remember { mutableStateOf<List<PrayerDayResult>>(emptyList()) }
@@ -126,7 +127,7 @@ fun MawaqitiApp(point: GeoPoint?, onRequestLocation: () -> Unit) {
             when (tab) {
                 MawaqitiTab.TODAY -> TodayScreen(
                     year, month, day, point, todayResult, loadingToday,
-                    repository, twilightProfile.anglesFor(month, point ?: GeoPoint(0.0, 0.0)) != null,
+                    repository, seasonalCalibrationApplied,
                     onRequestLocation
                 )
                 MawaqitiTab.MONTH -> MonthScreen(
