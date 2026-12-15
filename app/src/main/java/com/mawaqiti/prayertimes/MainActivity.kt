@@ -6,6 +6,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.Build
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -123,7 +124,7 @@ class MainActivity : ComponentActivity() {
     private fun Location.toGeoPoint() = GeoPoint(
         latitude = latitude,
         longitude = longitude,
-        elevationMeters = if (hasAltitude()) altitude else 0.0
+        elevationMeters = if (Build.VERSION.SDK_INT >= 26 && hasAltitude()) altitude else 0.0
     )
 
     override fun onDestroy() {
