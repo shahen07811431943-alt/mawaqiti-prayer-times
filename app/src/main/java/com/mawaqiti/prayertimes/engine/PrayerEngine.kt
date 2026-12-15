@@ -81,12 +81,8 @@ class PrayerEngine(
             { -config.ishaAngleDeg }, Crossing.SETTING
         )
 
-        val fajr = rawFajr ?: highLatitudeFajr(
-            year, monthZeroBased, day, point, zone, sunrise
-        )
-        val isha = rawIsha ?: highLatitudeIsha(
-            year, monthZeroBased, day, point, zone, sunset
-        )
+        val fajr = rawFajr ?: highLatitudeFajr(point, zone, sunrise)
+        val isha = rawIsha ?: highLatitudeIsha(point, zone, sunset)
 
         val declination = noon?.let {
             SolarPositionEngine.at(it, point.latitude, point.longitude).declinationDeg
@@ -126,9 +122,6 @@ class PrayerEngine(
     )
 
     private fun highLatitudeFajr(
-        year: Int,
-        monthZeroBased: Int,
-        day: Int,
         point: GeoPoint,
         zone: TimeZone,
         sunrise: Long?
@@ -153,9 +146,6 @@ class PrayerEngine(
     }
 
     private fun highLatitudeIsha(
-        year: Int,
-        monthZeroBased: Int,
-        day: Int,
         point: GeoPoint,
         zone: TimeZone,
         sunset: Long?
