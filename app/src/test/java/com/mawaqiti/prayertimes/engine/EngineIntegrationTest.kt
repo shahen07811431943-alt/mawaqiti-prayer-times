@@ -45,6 +45,19 @@ class EngineIntegrationTest {
     }
 
     @Test
+    fun oneAdditionalObjectLengthAsrStartsBeforeTwoAdditionalLengths() {
+        val point = GeoPoint(35.520968, 43.472522, 220.0)
+        val zone = TimeZone.getTimeZone("Asia/Baghdad")
+        val oneLength = PrayerEngine(PrayerConfig(asrShadowFactor = 1.0))
+            .calculate(2024, 2, 20, point, zone).asr
+        val twoLengths = PrayerEngine(PrayerConfig(asrShadowFactor = 2.0))
+            .calculate(2024, 2, 20, point, zone).asr
+        assertNotNull(oneLength)
+        assertNotNull(twoLengths)
+        assertTrue(oneLength!! < twoLengths!!)
+    }
+
+    @Test
     fun fullDiscClearSunriseOccursAfterFirstLimbVisibility() {
         val zone = TimeZone.getTimeZone("UTC")
         val point = GeoPoint(0.0, 0.0)
