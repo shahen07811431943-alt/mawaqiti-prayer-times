@@ -108,6 +108,13 @@ class EngineIntegrationTest {
     }
 
     @Test
+    fun referenceComparisonIsLimitedToItsSourceRegion() {
+        val repository = PrayerCalculationRepository()
+        assertTrue(repository.isWithinReferenceArea(GeoPoint(35.520968, 43.472522, 220.0)))
+        assertFalse(repository.isWithinReferenceArea(GeoPoint(40.0, 44.0, 0.0)))
+    }
+
+    @Test
     fun repositoryReturnsReferenceAndCalculatedEventsSeparately() {
         val repository = PrayerCalculationRepository(
             zone = TimeZone.getTimeZone("UTC")
