@@ -5,6 +5,11 @@ import java.util.GregorianCalendar
 import java.util.TimeZone
 import kotlin.math.*
 
+enum class SunriseDefinition {
+    FIRST_LIMB_VISIBLE,
+    FULL_DISK_CLEAR
+}
+
 enum class HighLatitudeRule {
     /** Portion of night is twilight angle / 60 degrees. */
     ANGLE_BASED,
@@ -22,6 +27,7 @@ data class PrayerConfig(
      */
     val asrShadowFactor: Double = 1.0,
     val dhuhrOffsetMinutes: Int = 5,
+    val sunriseDefinition: SunriseDefinition = SunriseDefinition.FIRST_LIMB_VISIBLE,
     val highLatitudeRule: HighLatitudeRule = HighLatitudeRule.ANGLE_BASED
 )
 
@@ -133,11 +139,17 @@ class PrayerEngine(
         end: Long,
         point: GeoPoint,
         crossing: Crossing
-    ): Long? = SolarEventSolver.crossing(
-        start, end, point.latitude, point.longitude,
-        { solar -> horizonAngle(solar.azimuthDeg) - 0.833 },
-        crossing
-    )
+    ): Long? {
+        val solarCentreOffset = if (
+            crossing == Crossing.RISING &&
+            config.sunriseDefinition == SunriseDefinition.FULL_DISK_CLEAR
+        ) 0.833 else -0.833
+        return SolarEventSolver.crossing(
+            start, end, point.latitude, point.longitude,
+            { solar -> horizonAngle(solar.azimuthDeg) + solarCentreOffset },
+            crossing
+        )
+    }
 
     private fun highLatitudeFajr(
         point: GeoPoint,
