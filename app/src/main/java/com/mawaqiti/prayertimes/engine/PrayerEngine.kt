@@ -44,8 +44,8 @@ class PrayerEngine(
             profile: HorizonProfile,
             config: PrayerConfig = PrayerConfig()
         ): PrayerEngine {
-            require(profile.missingDirectionCount == 0) {
-                "Cannot use an incomplete horizon profile: one or more azimuth directions have no DEM samples"
+            require(profile.missingDirectionCount == 0 && profile.incompleteDirectionCount == 0) {
+                "Cannot use an incomplete horizon profile: one or more DEM samples are missing"
             }
             return PrayerEngine(config, profile::elevationAt)
         }
