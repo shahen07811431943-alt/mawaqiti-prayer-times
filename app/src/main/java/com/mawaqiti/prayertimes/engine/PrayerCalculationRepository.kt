@@ -23,6 +23,15 @@ class PrayerCalculationRepository(
     private val zone: TimeZone = TimeZone.getDefault()
 ) {
     private val referenceZone = TimeZone.getTimeZone("Asia/Baghdad")
+
+    companion object {
+        val REFERENCE_POINT = GeoPoint(35.520968, 43.472522, 220.0)
+        const val REFERENCE_RADIUS_METERS = 2_500.0
+    }
+
+    fun isWithinReferenceArea(point: GeoPoint): Boolean =
+        GeoTimeEngine.distanceMeters(REFERENCE_POINT, point) <= REFERENCE_RADIUS_METERS
+
     fun calculateDay(year: Int, month: Int, day: Int, point: GeoPoint): PrayerDayResult {
         validateDate(year, month, day)
         val calculated = engine.calculate(year, month - 1, day, point, zone)
@@ -54,6 +63,7 @@ class PrayerCalculationRepository(
     fun compareYearToReference(year: Int, point: GeoPoint, validationDayParity: Int = 1): YearCalibrationReport {
         require(year in 1900..2200) { "Year is outside the supported validation range" }
         require(validationDayParity in 0..1) { "Validation day parity must be 0 (even) or 1 (odd)" }
+        require(isWithinReferenceArea(point)) { "The preserved timetable is only valid within 2.5 km of its source location" }
         val validationDayCount = (1..12).sumOf { month ->
             val calendar = GregorianCalendar(zone).apply {
                 isLenient = false
