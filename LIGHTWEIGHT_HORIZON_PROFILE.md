@@ -5,7 +5,7 @@ Build a compact terrain skyline once for a fixed observer and DEM version, then 
 
 ## Runtime flow
 1. Obtain observer latitude, longitude, elevation and eye height.
-2. Obtain DEM samples through the ElevationSampler interface. Samples must use metres and the same vertical datum as the observer elevation.
+2. Obtain DEM samples through the ElevationSampler interface. Samples must use metres and the same vertical datum as the observer elevation. The observer's elevation must be known; missing GPS altitude must not be silently treated as sea level.
 3. Build a 360-degree skyline profile (default 1-degree bins). Sampling is dense near the observer and progressively coarser at long range.
 4. Persist the profile with HorizonProfileStore. Include DEM/version and observer settings in the cache key; rebuild after location, observer height, distance, resolution, or DEM changes.
 5. Supply the cached profile through `PrayerEngine.usingProfile(profile)`. The engine refuses a profile with any missing DEM samples.
@@ -23,4 +23,4 @@ Build a compact terrain skyline once for a fixed observer and DEM version, then 
 ## Cache integrity
 - Cache keys retain a SHA-256 suffix so long DEM-version labels cannot collide merely because their readable prefixes were truncated.
 - Profile writes stage the previous cache and restore it if the replacement cannot be committed.
-- Profile loading validates point count, finite numeric samples and DEM coverage counters; malformed or older cache files are discarded. The binary format is version 2.
+- Profile loading validates point count, finite numeric samples and DEM coverage counters; malformed or older cache files are discarded. The binary format is version 3.
