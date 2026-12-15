@@ -17,6 +17,11 @@ Build a compact terrain skyline once for a fixed observer and DEM version, then 
 - A 90 m DEM cannot reliably represent narrow ridges smaller than its cell size. Coarse long-distance sampling can also miss narrow peaks; refine candidate ridges when higher-resolution DEM data is available.
 - Copernicus GLO-90 is a DSM and can include buildings/vegetation. The selected dataset's vertical datum, resolution, attribution and license must be verified before release.
 - Refraction is approximated once using an effective Earth radius of 7/6. Real refraction varies with weather and near-horizon atmospheric layers.
-- A missing DEM sample is skipped; the resulting profile must be marked incomplete by the future DEM provider/UI rather than presented as a fully observed horizon.
+- A missing DEM sample is skipped. The profile now exposes directional coverage and missing-ray counts; PrayerEngine refuses to use a profile with any azimuth direction lacking DEM samples. This only proves at least one sample per ray, not complete coverage along the full radius.
 - The current sunrise/sunset target still uses the existing -0.833-degree convention. A later calibration step must explicitly distinguish first limb appearance from full-disc emergence.
 - No GitHub Actions workflow or build was run as part of this work.
+
+## Cache integrity
+- Cache keys retain a SHA-256 suffix so long DEM-version labels cannot collide merely because their readable prefixes were truncated.
+- Profile writes stage the previous cache and restore it if the replacement cannot be committed.
+- Profile loading validates point count and finite numeric samples; malformed cache files are discarded.
