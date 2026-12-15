@@ -66,6 +66,18 @@ class EngineIntegrationTest {
     }
 
     @Test
+    fun seasonalTwilightProfileIsDerivedAndRestrictedToReferenceArea() {
+        val profile = SeasonalTwilightCalibrator.fromReferenceTable(2024)
+        assertTrue(profile.monthlyAngles.isNotEmpty())
+        val local = GeoPoint(35.520968, 43.472522, 220.0)
+        assertNotNull(profile.anglesFor(6, local))
+        assertNull(profile.anglesFor(6, GeoPoint(40.0, 44.0, 0.0)))
+        val june = profile.anglesFor(6, local)!!
+        assertTrue(june.fajrAngleDeg in 0.5..30.0)
+        assertTrue(june.ishaAngleDeg in 0.5..30.0)
+    }
+
+    @Test
     fun repositoryReturnsReferenceAndCalculatedEventsSeparately() {
         val repository = PrayerCalculationRepository(
             zone = TimeZone.getTimeZone("Asia/Baghdad")
