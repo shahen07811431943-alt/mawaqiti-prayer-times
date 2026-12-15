@@ -176,7 +176,7 @@ private fun TodayScreen(
         Text("الجدول مرجع للمقارنة وليس بديلاً عن الحساب لموقعك الحالي.", fontSize = 12.sp, color = Ui.sub)
         val labels = listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء")
         labels.forEachIndexed { index, label ->
-            PrayerRow(label, result.reference.getOrNull(index) ?: "—:—")
+            PrayerRow(label, repository.formatReferenceTime(year, month, day, result.reference.getOrNull(index), index))
         }
     }
     Spacer(Modifier.height(8.dp))
