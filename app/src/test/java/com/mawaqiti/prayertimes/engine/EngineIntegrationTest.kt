@@ -75,6 +75,9 @@ class EngineIntegrationTest {
         val june = profile.anglesFor(6, local)!!
         assertTrue(june.fajrAngleDeg in 0.5..30.0)
         assertTrue(june.ishaAngleDeg in 0.5..30.0)
+        assertTrue(june.fajrSampleCount in 1..15)
+        assertTrue(june.ishaSampleCount in 1..15)
+        assertEquals(0, profile.trainingDayParity)
     }
 
     @Test
