@@ -1,0 +1,22 @@
+# Lightweight Horizon Profile
+
+## Purpose
+Build a compact terrain skyline once for a fixed observer and DEM version, then reuse it for daily sunrise/sunset calculations. This is a geometric DEM analysis, not a camera, 3D terrain renderer, or atmospheric-visibility simulation.
+
+## Runtime flow
+1. Obtain observer latitude, longitude, elevation and eye height.
+2. Obtain DEM samples through the ElevationSampler interface. Samples must use metres and the same vertical datum as the observer elevation.
+3. Build a 360-degree skyline profile (default 1-degree bins). Sampling is dense near the observer and progressively coarser at long range.
+4. Persist the profile with HorizonProfileStore. Include DEM/version and observer settings in the cache key; rebuild after location, observer height, distance, resolution, or DEM changes.
+5. Supply the cached profile to PrayerEngine as its horizon-angle callback:
+   `PrayerEngine(horizonAngle = profile::elevationAt)`.
+6. The solver evaluates the skyline at the Sun's current azimuth, so the terrain correction follows the Sun's direction.
+
+## Important limitations
+- This commit adds the profile algorithm and local binary cache, not a DEM decoder or tile-download service. No terrain dataset is bundled in the APK.
+- A 90 m DEM cannot reliably represent narrow ridges smaller than its cell size. Coarse long-distance sampling can also miss narrow peaks; refine candidate ridges when higher-resolution DEM data is available.
+- Copernicus GLO-90 is a DSM and can include buildings/vegetation. The selected dataset's vertical datum, resolution, attribution and license must be verified before release.
+- Refraction is approximated once using an effective Earth radius of 7/6. Real refraction varies with weather and near-horizon atmospheric layers.
+- A missing DEM sample is skipped; the resulting profile must be marked incomplete by the future DEM provider/UI rather than presented as a fully observed horizon.
+- The current sunrise/sunset target still uses the existing -0.833-degree convention. A later calibration step must explicitly distinguish first limb appearance from full-disc emergence.
+- No GitHub Actions workflow or build was run as part of this work.
