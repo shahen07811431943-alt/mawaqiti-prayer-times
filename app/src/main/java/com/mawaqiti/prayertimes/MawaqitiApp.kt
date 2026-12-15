@@ -278,7 +278,7 @@ private fun ValidationScreen(
         Text("النتائج: ${report.year}", fontWeight = FontWeight.Bold, color = Ui.gold)
         Text("أيام المعايرة: ${report.trainingDayCount} (زوجية)")
         Text("أيام الاختبار المستقل: ${report.validationDayCount} (فردية)")
-        Text("مقارنات التدريب: ${report.trainingComparedObservationCount}")
+        Text("مقارنات التدريب: ${report.trainingComparedObservationCount} / ${report.trainingDayCount * 6}")
         Text("مقارنات الاختبار: ${report.comparedObservationCount} / ${report.validationDayCount * 6}")
         Text("إجمالي أوقات السنة: ${report.expectedObservationCount}")
         Text("أوقات حسابها غير متاح: ${report.missingCalculatedCount}")
