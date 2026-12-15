@@ -49,7 +49,7 @@ dependencies {
 
     // JVM-only high-accuracy SPA oracle. Deliberately test-only: v3 uses Java records
     // and Java 17 APIs, so it is not included in the Android APK for minSdk 23.
-    testImplementation("net.e175.klaus:solarpositioning:3.0.2")
+    testImplementation("net.e175.klaus:solarpositioning:3.0.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
