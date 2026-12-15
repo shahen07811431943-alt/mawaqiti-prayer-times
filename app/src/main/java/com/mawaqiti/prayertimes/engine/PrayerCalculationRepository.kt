@@ -45,7 +45,7 @@ class PrayerCalculationRepository(
 
     fun calculateMonth(year: Int, month: Int, point: GeoPoint): List<PrayerDayResult> {
         require(month in 1..12) { "Month must be 1..12" }
-        val calendar = GregorianCalendar(referenceZone).apply {
+        val calendar = GregorianCalendar(zone).apply {
             isLenient = false
             clear()
             set(year, month - 1, 1, 12, 0, 0)
@@ -64,7 +64,7 @@ class PrayerCalculationRepository(
         require(validationDayParity in 0..1) { "Validation day parity must be 0 (even) or 1 (odd)" }
         require(isWithinReferenceArea(point)) { "The preserved timetable is only valid within 2.5 km of its source location" }
         val validationDayCount = (1..12).sumOf { month ->
-            val calendar = GregorianCalendar(zone).apply {
+            val calendar = GregorianCalendar(referenceZone).apply {
                 isLenient = false
                 clear()
                 set(year, month - 1, 1, 12, 0, 0)
@@ -74,7 +74,7 @@ class PrayerCalculationRepository(
             }
         }
         val totalDayCount = (1..12).sumOf { month ->
-            val calendar = GregorianCalendar(zone).apply {
+            val calendar = GregorianCalendar(referenceZone).apply {
                 isLenient = false
                 clear()
                 set(year, month - 1, 1, 12, 0, 0)
