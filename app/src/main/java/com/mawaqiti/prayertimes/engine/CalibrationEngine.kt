@@ -26,6 +26,8 @@ data class CalibrationReport(
 data class YearCalibrationReport(
     val year: Int,
     val expectedObservationCount: Int,
+    val validationDayCount: Int,
+    val validationDayParity: Int,
     val comparedObservationCount: Int,
     val missingCalculatedCount: Int,
     val missingReferenceCount: Int,
