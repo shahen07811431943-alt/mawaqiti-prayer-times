@@ -28,6 +28,7 @@ class HorizonEngine(
     private val refractionFactor: Double = 7.0 / 6.0
 ) {
     init {
+        require(earthRadiusMeters.isFinite() && refractionFactor.isFinite())
         require(earthRadiusMeters > 0.0 && refractionFactor > 0.0)
     }
 
@@ -154,7 +155,7 @@ data class HorizonProfile(
 ) {
     init {
         require(eyeHeightMeters.isFinite() && maxDistanceMeters.isFinite() && azimuthStepDeg.isFinite())
-        require(observer.elevationMeters.isFinite())
+        require(observer.elevationMeters.isFinite() && observer.elevationKnown)
         require(eyeHeightMeters >= 0.0 && maxDistanceMeters > 0.0 && azimuthStepDeg > 0.0)
         require(points.isNotEmpty())
         require(kotlin.math.abs(360.0 / azimuthStepDeg - points.size) < 1e-6) {
@@ -186,6 +187,7 @@ data class HorizonProfile(
         get() = points.count { it.validSampleCount < it.attemptedSampleCount }
 
     fun elevationAt(azimuthDeg: Double): Double {
+        require(azimuthDeg.isFinite())
         val normalized = ((azimuthDeg % 360.0) + 360.0) % 360.0
         val position = normalized / azimuthStepDeg
         val lowerIndex = floor(position).toInt().floorMod(points.size)
