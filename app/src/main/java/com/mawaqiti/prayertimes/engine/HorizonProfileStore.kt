@@ -26,6 +26,7 @@ class HorizonProfileStore(context: Context) {
             "%.5f".format(java.util.Locale.US, observer.latitude),
             "%.5f".format(java.util.Locale.US, observer.longitude),
             "%.1f".format(java.util.Locale.US, observer.elevationMeters),
+            observer.elevationKnown.toString(),
             "%.1f".format(java.util.Locale.US, eyeHeightMeters),
             "%.0f".format(java.util.Locale.US, maxDistanceMeters),
             "%.2f".format(java.util.Locale.US, azimuthStepDeg),
@@ -50,6 +51,7 @@ class HorizonProfileStore(context: Context) {
             out.writeDouble(profile.observer.latitude)
             out.writeDouble(profile.observer.longitude)
             out.writeDouble(profile.observer.elevationMeters)
+            out.writeBoolean(profile.observer.elevationKnown)
             out.writeDouble(profile.eyeHeightMeters)
             out.writeDouble(profile.maxDistanceMeters)
             out.writeDouble(profile.azimuthStepDeg)
@@ -84,7 +86,7 @@ class HorizonProfileStore(context: Context) {
         return try {
             DataInputStream(FileInputStream(file).buffered()).use { input ->
                 require(input.readInt() == MAGIC && input.readInt() == VERSION)
-                val observer = GeoPoint(input.readDouble(), input.readDouble(), input.readDouble())
+                val observer = GeoPoint(input.readDouble(), input.readDouble(), input.readDouble(), input.readBoolean())
                 val eyeHeight = input.readDouble()
                 val maxDistance = input.readDouble()
                 val azimuthStep = input.readDouble()
@@ -118,6 +120,6 @@ class HorizonProfileStore(context: Context) {
 
     private companion object {
         const val MAGIC = 0x4D415748 // MAWH
-        const val VERSION = 2
+        const val VERSION = 3
     }
 }
