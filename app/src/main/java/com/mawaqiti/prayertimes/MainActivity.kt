@@ -134,11 +134,15 @@ class MainActivity : ComponentActivity() {
                 this, Manifest.permission.ACCESS_COARSE_LOCATION
             ) == PackageManager.PERMISSION_GRANTED
 
-    private fun Location.toGeoPoint() = GeoPoint(
-        latitude = latitude,
-        longitude = longitude,
-        elevationMeters = if (Build.VERSION.SDK_INT >= 26 && hasAltitude()) altitude else 0.0
-    )
+    private fun Location.toGeoPoint(): GeoPoint {
+        val known = Build.VERSION.SDK_INT >= 26 && hasAltitude()
+        return GeoPoint(
+            latitude = latitude,
+            longitude = longitude,
+            elevationMeters = if (known) altitude else 0.0,
+            elevationKnown = known
+        )
+    }
 
     override fun onDestroy() {
         activeLocationListener?.let {
