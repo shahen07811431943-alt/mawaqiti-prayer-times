@@ -48,14 +48,15 @@ class EngineUnitTest {
     @Test
     fun incompleteHorizonProfileReportsMissingDirections() {
         val points = listOf(
-            HorizonPoint(0.0, -1.0, 100.0, 10.0),
-            HorizonPoint(90.0, -90.0, 0.0, 0.0),
-            HorizonPoint(180.0, -2.0, 200.0, 5.0),
-            HorizonPoint(270.0, -90.0, 0.0, 0.0)
+            HorizonPoint(0.0, -1.0, 100.0, 10.0, 10, 10),
+            HorizonPoint(90.0, -90.0, 0.0, 0.0, 0, 10),
+            HorizonPoint(180.0, -2.0, 200.0, 5.0, 10, 10),
+            HorizonPoint(270.0, -90.0, 0.0, 0.0, 0, 10)
         )
         val profile = HorizonProfile(GeoPoint(0.0, 0.0), 1.7, 1000.0, 90.0, points)
         assertEquals(0.5, profile.directionalCoverageRatio, 0.0001)
         assertEquals(2, profile.missingDirectionCount)
+        assertEquals(2, profile.incompleteDirectionCount)
     }
 
     @Test
@@ -68,6 +69,7 @@ class EngineUnitTest {
         )
         assertEquals(0.0, profile.directionalCoverageRatio, 0.0001)
         assertEquals(4, profile.missingDirectionCount)
+        assertEquals(4, profile.incompleteDirectionCount)
         try {
             PrayerEngine.usingProfile(profile)
             fail("Incomplete profile must be rejected")
