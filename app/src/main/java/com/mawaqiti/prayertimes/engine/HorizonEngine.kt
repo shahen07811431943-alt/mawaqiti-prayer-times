@@ -39,6 +39,7 @@ class HorizonEngine(
         stepMeters: Double = 90.0
     ): HorizonPoint {
         require(observer.elevationMeters.isFinite())
+        require(eyeHeightMeters.isFinite() && maxDistanceMeters.isFinite() && stepMeters.isFinite())
         require(eyeHeightMeters >= 0.0 && maxDistanceMeters > 0.0 && stepMeters > 0.0)
         require(azimuthDeg.isFinite())
 
@@ -150,13 +151,16 @@ data class HorizonProfile(
     val points: List<HorizonPoint>
 ) {
     init {
+        require(eyeHeightMeters.isFinite() && maxDistanceMeters.isFinite() && azimuthStepDeg.isFinite())
+        require(observer.elevationMeters.isFinite())
         require(eyeHeightMeters >= 0.0 && maxDistanceMeters > 0.0 && azimuthStepDeg > 0.0)
         require(points.isNotEmpty())
         require(kotlin.math.abs(360.0 / azimuthStepDeg - points.size) < 1e-6) {
             "Horizon profile point count must match its azimuth step"
         }
-        require(points.all { point ->
+        require(points.withIndex().all { (index, point) ->
             point.azimuthDeg.isFinite() &&
+                kotlin.math.abs(point.azimuthDeg - index * azimuthStepDeg) < 1e-6 &&
                 point.elevationAngleDeg.isFinite() &&
                 point.distanceMeters.isFinite() && point.distanceMeters >= 0.0 &&
                 point.terrainElevationMeters.isFinite() &&
