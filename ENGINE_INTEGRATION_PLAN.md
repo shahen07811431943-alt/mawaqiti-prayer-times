@@ -24,7 +24,7 @@ Connect device location and a DEM tile source/decoder, implement tile coverage s
 
 ## External reference libraries added
 - Adhan Java 1.2.1 is included in the Android app as an independent prayer-time comparison engine. It is Java 7 compatible and its API returns UTC-based instants. The adapter intentionally exposes its conventional results separately; it does not replace Mawaqiti's terrain-aware engine or local calibration policy.
-- solarpositioning 3.0.2 (SPA/Grena3) is included only in JVM unit tests as a high-accuracy solar-position oracle. It is deliberately excluded from the APK: its Java 17 record-based API is not a safe choice for the project's minSdk 23 compatibility target without a separate verified Android compatibility strategy.
+- solarpositioning 3.0.1 (SPA/Grena3) is included only in JVM unit tests as a high-accuracy solar-position oracle. It is deliberately excluded from the APK: its Java 17 record-based API is not a safe choice for the project's minSdk 23 compatibility target without a separate verified Android compatibility strategy.
 - External reference tests compare the existing NOAA position output against SPA with a broad sanity tolerance and verify that Adhan returns a chronologically ordered set of events. These tests have been authored but have NOT been executed yet.
 
 ## Accuracy and release gates still required
