@@ -217,42 +217,49 @@ private fun MonthScreen(
     loading: Boolean, repository: PrayerCalculationRepository,
     onRequestLocation: () -> Unit
 ) {
-    Text("جدول الشهر", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ui.dark)
-    Text("الشهر $month / $year", color = Ui.sub)
-    if (point == null) {
-        LocationCard(null, onRequestLocation)
-        return
-    }
-    if (loading) {
-        CircularProgressIndicator()
-        return
-    }
-    if (rows.isEmpty()) {
-        Text("لا توجد نتائج لهذا الشهر بعد.", color = Ui.sub)
-        return
-    }
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        listOf("يوم", "فجر", "شروق", "ظهر", "عصر", "مغرب", "عشاء").forEach {
-            Text(it, modifier = Modifier.weight(1f), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Ui.gold)
-        }
-    }
-    HorizontalDivider()
-    LazyColumn {
-        items(rows) { row ->
+    Column(Modifier.fillMaxSize()) {
+        Text("جدول الشهر", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ui.dark)
+        Text("الشهر $month / $year", color = Ui.sub)
+        if (point == null) {
+            LocationCard(null, onRequestLocation)
+        } else if (loading) {
+            CircularProgressIndicator()
+        } else if (rows.isEmpty()) {
+            Text("لا توجد نتائج لهذا الشهر بعد.", color = Ui.sub)
+        } else {
             Row(
-                Modifier.fillMaxWidth().padding(vertical = 7.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("%02d".format(row.day), modifier = Modifier.weight(1f), fontSize = 10.sp, color = Ui.dark)
-                listOf(
-                    row.calculated.fajr, row.calculated.sunrise, row.calculated.dhuhr,
-                    row.calculated.asr, row.calculated.maghrib, row.calculated.isha
-                ).forEach { event ->
-                    Text(repository.format(event), modifier = Modifier.weight(1f), fontSize = 9.sp, color = Ui.dark)
+                listOf("يوم", "فجر", "شروق", "ظهر", "عصر", "مغرب", "عشاء").forEach {
+                    Text(
+                        it,
+                        modifier = Modifier.weight(1f),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Ui.gold
+                    )
                 }
             }
-            HorizontalDivider(color = Ui.dark.copy(alpha = 0.08f))
+            HorizontalDivider()
+            LazyColumn(Modifier.weight(1f)) {
+                items(rows) { row ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 7.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("%02d".format(row.day), modifier = Modifier.weight(1f), fontSize = 10.sp, color = Ui.dark)
+                        listOf(
+                            row.calculated.fajr, row.calculated.sunrise, row.calculated.dhuhr,
+                            row.calculated.asr, row.calculated.maghrib, row.calculated.isha
+                        ).forEach { event ->
+                            Text(repository.format(event), modifier = Modifier.weight(1f), fontSize = 9.sp, color = Ui.dark)
+                        }
+                    }
+                    HorizontalDivider(color = Ui.dark.copy(alpha = 0.08f))
+                }
+            }
         }
     }
 }
