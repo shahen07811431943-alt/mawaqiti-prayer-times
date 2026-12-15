@@ -13,9 +13,9 @@ Mawaqiti uses the following external calculation projects as pinned Gradle depen
 
 The upstream MIT copyright and permission notice is available in the upstream LICENSE file and must accompany any redistribution of copied source portions.
 
-## solarpositioning 3.0.2
-- Maven coordinate: net.e175.klaus:solarpositioning:3.0.2
-- Upstream: https://github.com/klausbrunner/solarpositioning/tree/v3.0.2
+## solarpositioning 3.0.1
+- Maven coordinate: net.e175.klaus:solarpositioning:3.0.1
+- Upstream: https://github.com/klausbrunner/solarpositioning/tree/v3.0.1
 - License: MIT
 - Usage: JVM unit tests only, as an SPA/Grena3 reference oracle.
 - Compatibility decision: intentionally excluded from the Android APK. This release uses Java 17 records and APIs; it must not be added to the minSdk 23 runtime without a separately verified compatibility solution.
