@@ -95,13 +95,19 @@ class PrayerEngine(
         val asr = if (noon != null && declination != null) {
             val latitudeRad = Math.toRadians(point.latitude)
             val declinationRad = Math.toRadians(declination)
-            val targetAltitude = Math.toDegrees(
-                atan(1.0 / (config.asrShadowFactor + tan(abs(latitudeRad - declinationRad))))
-            )
-            SolarEventSolver.crossing(
-                noon, endExclusive, point.latitude, point.longitude,
-                { targetAltitude }, Crossing.SETTING
-            )
+            val noonZenithDistance = abs(latitudeRad - declinationRad)
+            if (noonZenithDistance < PI / 2.0) {
+                // At noon, shadow / object-height = tan(zenith distance).
+                // Asr begins when the shadow exceeds that baseline by the configured
+                // number of object lengths.
+                val targetAltitude = Math.toDegrees(
+                    atan(1.0 / (config.asrShadowFactor + tan(noonZenithDistance)))
+                )
+                SolarEventSolver.crossing(
+                    noon, endExclusive, point.latitude, point.longitude,
+                    { targetAltitude }, Crossing.SETTING
+                )
+            } else null
         } else null
 
         return PrayerTimes(
