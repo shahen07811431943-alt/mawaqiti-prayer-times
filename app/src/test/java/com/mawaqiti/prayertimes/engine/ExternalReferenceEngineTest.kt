@@ -2,6 +2,7 @@ package com.mawaqiti.prayertimes.engine
 
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.TimeZone
 import kotlin.math.abs
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -38,6 +39,32 @@ class ExternalReferenceEngineTest {
         )
     }
 
+    @Test
+    fun computedSolarTransitTracksIndependentAdhanTransit() {
+        val point = GeoPoint(35.520968, 43.472522, 220.0)
+        val ourTransit = PrayerEngine().calculate(
+            2024,
+            2,
+            20,
+            point,
+            TimeZone.getTimeZone("Asia/Baghdad")
+        ).solarNoon
+        val referenceTransit = AdhanReferenceEngine.calculate(
+            2024,
+            3,
+            20,
+            point,
+            fajrAngleDeg = 17.5,
+            ishaAngleDeg = 15.5
+        ).solarTransit
+
+        assertNotNull(ourTransit)
+        assertNotNull(referenceTransit)
+        assertTrue(
+            "Solar transit differs from the independent reference by more than two minutes",
+            abs(ourTransit!! - referenceTransit!!) < 120_000L
+        )
+    }
     @Test
     fun spaReferenceAndNoaaPositionRemainWithinBroadSanityEnvelope() {
         val epochMillis = Instant.parse("2024-03-20T12:00:00Z").toEpochMilli()
