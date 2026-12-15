@@ -18,7 +18,7 @@ data class HorizonPoint(
  *
  * The sampler must return elevations in metres in the same vertical datum as
  * observer.elevationMeters. Refraction is represented once by the effective
- * Earth radius (4/3 Earth by default); do not pre-correct DEM heights.
+ * Earth radius (7/6 Earth by default); do not pre-correct DEM heights.
  */
 class HorizonEngine(
     private val sampler: ElevationSampler,
@@ -143,6 +143,15 @@ data class HorizonProfile(
     init {
         require(eyeHeightMeters >= 0.0 && maxDistanceMeters > 0.0 && azimuthStepDeg > 0.0)
         require(points.isNotEmpty())
+        require(kotlin.math.abs(360.0 / azimuthStepDeg - points.size) < 1e-6) {
+            "Horizon profile point count must match its azimuth step"
+        }
+        require(points.all { point ->
+            point.azimuthDeg.isFinite() &&
+                point.elevationAngleDeg.isFinite() &&
+                point.distanceMeters.isFinite() && point.distanceMeters >= 0.0 &&
+                point.terrainElevationMeters.isFinite()
+        }) { "Horizon profile contains invalid numeric samples" }
     }
 
     /** Fraction of azimuth rays with at least one valid DEM sample. This does not prove full radial DEM coverage. */
