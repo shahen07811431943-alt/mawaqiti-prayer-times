@@ -7,6 +7,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.Build
+import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,6 +25,8 @@ import com.mawaqiti.prayertimes.engine.GeoPoint
 class MainActivity : ComponentActivity() {
     private var currentPoint by mutableStateOf<GeoPoint?>(null)
     private var activeLocationListener: LocationListener? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var locationTimeout: Runnable? = null
 
     private val locationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -87,10 +90,13 @@ class MainActivity : ComponentActivity() {
         if (providers.isEmpty()) return
 
         activeLocationListener?.let { manager.removeUpdates(it) }
+        locationTimeout?.let { mainHandler.removeCallbacks(it) }
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
                 currentPoint = location.toGeoPoint()
                 manager.removeUpdates(this)
+                locationTimeout?.let { mainHandler.removeCallbacks(it) }
+                locationTimeout = null
                 activeLocationListener = null
             }
 
@@ -100,6 +106,13 @@ class MainActivity : ComponentActivity() {
             override fun onProviderDisabled(provider: String) = Unit
         }
         activeLocationListener = listener
+        val timeout = Runnable {
+            activeLocationListener?.let { manager.removeUpdates(it) }
+            activeLocationListener = null
+            locationTimeout = null
+        }
+        locationTimeout = timeout
+        mainHandler.postDelayed(timeout, 20_000L)
         providers.forEach { provider ->
             try {
                 manager.requestLocationUpdates(
@@ -137,6 +150,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         activeLocationListener = null
+        locationTimeout?.let { mainHandler.removeCallbacks(it) }
+        locationTimeout = null
         super.onDestroy()
     }
 }
