@@ -59,6 +59,8 @@ class HorizonProfileStore(context: Context) {
                 out.writeDouble(point.elevationAngleDeg)
                 out.writeDouble(point.distanceMeters)
                 out.writeDouble(point.terrainElevationMeters)
+                out.writeInt(point.validSampleCount)
+                out.writeInt(point.attemptedSampleCount)
             }
             out.flush()
             fileOutput.fd.sync()
@@ -93,7 +95,9 @@ class HorizonProfileStore(context: Context) {
                         input.readDouble(),
                         input.readDouble(),
                         input.readDouble(),
-                        input.readDouble()
+                        input.readDouble(),
+                        input.readInt(),
+                        input.readInt()
                     )
                 }
                 require(input.available() == 0)
@@ -114,6 +118,6 @@ class HorizonProfileStore(context: Context) {
 
     private companion object {
         const val MAGIC = 0x4D415748 // MAWH
-        const val VERSION = 1
+        const val VERSION = 2
     }
 }
