@@ -6,6 +6,7 @@ import java.io.DataOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.security.MessageDigest
 
 /**
  * Stores a precomputed skyline per rounded observer/settings key.
@@ -30,7 +31,12 @@ class HorizonProfileStore(context: Context) {
             "%.2f".format(java.util.Locale.US, azimuthStepDeg),
             demVersion
         ).joinToString("_")
-        return raw.replace(Regex("[^A-Za-z0-9_.-]"), "_").take(180)
+        val safePrefix = raw.replace(Regex("[^A-Za-z0-9_.-]"), "_").take(145)
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(raw.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+            .take(24)
+        return "${safePrefix}_${digest}"
     }
 
     fun save(key: String, profile: HorizonProfile) {
@@ -57,8 +63,16 @@ class HorizonProfileStore(context: Context) {
             out.flush()
             fileOutput.fd.sync()
         }
-        if (target.exists()) target.delete()
-        check(temporary.renameTo(target)) { "Could not commit horizon profile cache" }
+        val backup = File(root, "$key.bak")
+        if (backup.exists()) backup.delete()
+        if (target.exists()) {
+            check(target.renameTo(backup)) { "Could not stage previous horizon profile" }
+        }
+        if (!temporary.renameTo(target)) {
+            if (backup.exists()) backup.renameTo(target)
+            error("Could not commit horizon profile cache")
+        }
+        if (backup.exists()) backup.delete()
     }
 
     fun load(key: String): HorizonProfile? {
