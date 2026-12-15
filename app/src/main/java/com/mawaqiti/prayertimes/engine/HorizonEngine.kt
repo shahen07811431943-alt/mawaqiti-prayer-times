@@ -38,7 +38,9 @@ class HorizonEngine(
         maxDistanceMeters: Double,
         stepMeters: Double = 90.0
     ): HorizonPoint {
-        require(observer.elevationMeters.isFinite())
+        require(observer.elevationMeters.isFinite() && observer.elevationKnown) {
+            "Observer elevation must be known before building a terrain horizon"
+        }
         require(eyeHeightMeters.isFinite() && maxDistanceMeters.isFinite() && stepMeters.isFinite())
         require(eyeHeightMeters >= 0.0 && maxDistanceMeters > 0.0 && stepMeters > 0.0)
         require(azimuthDeg.isFinite())
