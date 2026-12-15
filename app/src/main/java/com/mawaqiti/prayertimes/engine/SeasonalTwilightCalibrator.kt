@@ -22,6 +22,7 @@ data class SeasonalTwilightProfile(
     val maxDistanceMeters: Double,
     val sourceYear: Int,
     val sourceTimeZoneId: String,
+    val trainingDayParity: Int,
     val monthlyAngles: Map<Int, MonthlyTwilightAngle>
 ) {
     fun anglesFor(month: Int, point: GeoPoint): MonthlyTwilightAngle? {
@@ -43,10 +44,12 @@ object SeasonalTwilightCalibrator {
         year: Int,
         referencePoint: GeoPoint = GeoPoint(35.520968, 43.472522, 220.0),
         maxDistanceMeters: Double = 2_500.0,
-        zone: TimeZone = TimeZone.getTimeZone("Asia/Baghdad")
+        zone: TimeZone = TimeZone.getTimeZone("Asia/Baghdad"),
+        trainingDayParity: Int = 0
     ): SeasonalTwilightProfile {
         require(year in 1900..2200)
         require(maxDistanceMeters > 0.0)
+        require(trainingDayParity in 0..1)
 
         val fajrByMonth = mutableMapOf<Int, MutableList<Double>>()
         val ishaByMonth = mutableMapOf<Int, MutableList<Double>>()
@@ -59,6 +62,7 @@ object SeasonalTwilightCalibrator {
             }
             val dayCount = monthCalendar.getActualMaximum(GregorianCalendar.DAY_OF_MONTH)
             for (day in 1..dayCount) {
+                if (day % 2 != trainingDayParity) continue
                 val row = PrayerData.getTimes(month, day)
                 collectAngle(
                     year, month, day, row.getOrNull(FAJR_INDEX), FAJR_INDEX,
@@ -89,6 +93,7 @@ object SeasonalTwilightCalibrator {
             maxDistanceMeters = maxDistanceMeters,
             sourceYear = year,
             sourceTimeZoneId = zone.id,
+            trainingDayParity = trainingDayParity,
             monthlyAngles = monthly
         )
     }
