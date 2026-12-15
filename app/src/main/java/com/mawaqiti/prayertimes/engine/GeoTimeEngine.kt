@@ -4,7 +4,10 @@ import java.util.TimeZone
 import kotlin.math.*
 
 data class GeoPoint(val latitude:Double,val longitude:Double,val elevationMeters:Double=0.0) {
- init { require(latitude in -90.0..90.0 && longitude in -180.0..180.0) }
+ init {
+        require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
+        require(elevationMeters.isFinite())
+    }
 }
 object GeoTimeEngine {
  private const val R=6371008.8
