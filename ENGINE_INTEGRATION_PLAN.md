@@ -4,7 +4,7 @@
 - `SolarPositionEngine`: NOAA solar-position approximation (altitude, azimuth, declination and equation of time). It is not yet the verified high-precision runtime model.
 - `GeoTimeEngine`: geodesic distance/bearing and local-day boundaries using an explicitly supplied time zone.
 - `SolarEventSolver`: sampled crossing search with bisection refinement.
-- `PrayerEngine`: terrain-aware sunrise/sunset callback, solar transit refined beyond minute resolution, Dhuhr = transit + 5 minutes, and Asr shadow rule expressed as additional object-lengths beyond the noon-shadow baseline.
+- `PrayerEngine`: terrain-aware sunrise/sunset callback, selectable first-limb (`-0.833°`) or full-disc-clear (`+0.833°` rising) sunrise definition, solar transit refined beyond minute resolution, Dhuhr = transit + 5 minutes, and Asr shadow rule expressed as additional object-lengths beyond the noon-shadow baseline.
 - High-latitude Fajr/Isha fallback: angle-based night portion, one-seventh, or middle-of-night; fallback is only produced when the adjacent sunrise/sunset anchors exist. It deliberately returns null when polar conditions do not provide enough anchors.
 - `SeasonalTwilightCalibrator`: derives monthly median solar-depression angles from the saved table at the reference coordinates (35.520968, 43.472522), interpreted in Asia/Baghdad. Even-numbered calendar days are used for calibration; odd-numbered days are held out for validation. These are table-derived proxy angles, not independently measured astronomical angles, and are restricted to 2.5 km from the reference point.
 - `CalibrationEngine`: signed bias, MAE, median absolute error, RMSE, 95th-percentile and maximum absolute error, grouped by event and month.
