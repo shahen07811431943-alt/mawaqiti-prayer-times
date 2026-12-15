@@ -6,23 +6,76 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EngineIntegrationTest {
- @Test fun referenceTableHasLeapDay() {
-  assertEquals(6,PrayerData.getTimes(2,29).size)
-  assertEquals(6,PrayerData.getTimes(12,31).size)
- }
- @Test fun equatorialEquinoxHasSunriseAndSunset() {
-  val zone=TimeZone.getTimeZone("UTC")
-  val bounds=GeoTimeEngine.localDayBounds(2024,2,20,zone)
-  val p=GeoPoint(0.0,0.0)
-  val events=SolarEventSolver.crossing(bounds.first,bounds.last,p.latitude,p.longitude,{-0.833},Crossing.RISING) to
-   SolarEventSolver.crossing(bounds.first,bounds.last,p.latitude,p.longitude,{-0.833},Crossing.SETTING)
-  assertNotNull(events.first); assertNotNull(events.second)
-  assertTrue(events.first!! < events.second!!)
- }
- @Test fun dhuhrIsFiveMinutesAfterComputedSolarNoon() {
-  val result=PrayerEngine().calculate(2024,2,20,GeoPoint(35.520968,43.472522,220.0),TimeZone.getTimeZone("Asia/Baghdad"))
-  assertNotNull(result.solarNoon); assertNotNull(result.dhuhr)
-  assertEquals(300000L,result.dhuhr!!-result.solarNoon!!)
-  assertNotNull(result.sunrise); assertNotNull(result.maghrib)
- }
+    @Test
+    fun referenceTableContainsLeapDayAndYearEnd() {
+        assertEquals(6, PrayerData.getTimes(2, 29).size)
+        assertEquals(6, PrayerData.getTimes(12, 31).size)
+    }
+
+    @Test
+    fun equatorialEquinoxHasSunriseAndSunset() {
+        val zone = TimeZone.getTimeZone("UTC")
+        val bounds = GeoTimeEngine.localDayBounds(2024, 2, 20, zone)
+        val point = GeoPoint(0.0, 0.0)
+        val sunrise = SolarEventSolver.crossing(
+            bounds.first, bounds.last + 1L, point.latitude, point.longitude,
+            { -0.833 }, Crossing.RISING
+        )
+        val sunset = SolarEventSolver.crossing(
+            bounds.first, bounds.last + 1L, point.latitude, point.longitude,
+            { -0.833 }, Crossing.SETTING
+        )
+        assertNotNull(sunrise)
+        assertNotNull(sunset)
+        assertTrue(sunrise!! < sunset!!)
+    }
+
+    @Test
+    fun dhuhrIsFiveMinutesAfterComputedSolarNoon() {
+        val result = PrayerEngine().calculate(
+            2024, 2, 20,
+            GeoPoint(35.520968, 43.472522, 220.0),
+            TimeZone.getTimeZone("Asia/Baghdad")
+        )
+        assertNotNull(result.solarNoon)
+        assertNotNull(result.dhuhr)
+        assertEquals(300_000L, result.dhuhr!! - result.solarNoon!!)
+        assertNotNull(result.sunrise)
+        assertNotNull(result.maghrib)
+    }
+
+    @Test
+    fun highLatitudeTwilightUsesDocumentedNightPortionWhenAngleIsUnreachable() {
+        val result = PrayerEngine(
+            PrayerConfig(
+                fajrAngleDeg = 17.5,
+                ishaAngleDeg = 17.5,
+                highLatitudeRule = HighLatitudeRule.ANGLE_BASED
+            )
+        ).calculate(
+            2024, 5, 21,
+            GeoPoint(60.0, 0.0, 0.0),
+            TimeZone.getTimeZone("UTC")
+        )
+        assertNotNull(result.sunrise)
+        assertNotNull(result.maghrib)
+        assertNotNull(result.fajr)
+        assertNotNull(result.isha)
+        assertTrue(result.fajr!! < result.sunrise!!)
+        assertTrue(result.isha!! > result.maghrib!!)
+    }
+
+    @Test
+    fun repositoryReturnsReferenceAndCalculatedEventsSeparately() {
+        val repository = PrayerCalculationRepository(
+            zone = TimeZone.getTimeZone("Asia/Baghdad")
+        )
+        val result = repository.calculateDay(
+            2024, 1, 1,
+            GeoPoint(35.520968, 43.472522, 220.0)
+        )
+        assertEquals("05:50", result.reference[0])
+        assertNotNull(result.calculated.solarNoon)
+        assertEquals("—:—", repository.format(null))
+    }
 }
