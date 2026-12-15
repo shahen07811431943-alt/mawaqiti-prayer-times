@@ -45,6 +45,20 @@ class EngineIntegrationTest {
     }
 
     @Test
+    fun fullDiscClearSunriseOccursAfterFirstLimbVisibility() {
+        val zone = TimeZone.getTimeZone("UTC")
+        val point = GeoPoint(0.0, 0.0)
+        val firstLimb = PrayerEngine().calculate(2024, 2, 20, point, zone)
+        val fullDisc = PrayerEngine(
+            PrayerConfig(sunriseDefinition = SunriseDefinition.FULL_DISK_CLEAR)
+        ).calculate(2024, 2, 20, point, zone)
+        assertNotNull(firstLimb.sunrise)
+        assertNotNull(fullDisc.sunrise)
+        assertTrue(fullDisc.sunrise!! > firstLimb.sunrise!!)
+        assertEquals(firstLimb.maghrib, fullDisc.maghrib)
+    }
+
+    @Test
     fun highLatitudeTwilightUsesDocumentedNightPortionWhenAngleIsUnreachable() {
         val result = PrayerEngine(
             PrayerConfig(
