@@ -37,7 +37,8 @@ class HorizonProfileStore(context: Context) {
         require(validKey(key))
         val target = File(root, "$key.hzn")
         val temporary = File(root, "$key.tmp")
-        DataOutputStream(FileOutputStream(temporary)).use { out ->
+        val fileOutput = FileOutputStream(temporary)
+        DataOutputStream(fileOutput).use { out ->
             out.writeInt(MAGIC)
             out.writeInt(VERSION)
             out.writeDouble(profile.observer.latitude)
@@ -53,7 +54,8 @@ class HorizonProfileStore(context: Context) {
                 out.writeDouble(point.distanceMeters)
                 out.writeDouble(point.terrainElevationMeters)
             }
-            out.fdSync()
+            out.flush()
+            fileOutput.fd.sync()
         }
         if (target.exists()) target.delete()
         check(temporary.renameTo(target)) { "Could not commit horizon profile cache" }
