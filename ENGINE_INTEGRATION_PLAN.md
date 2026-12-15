@@ -1,41 +1,41 @@
-# Mawaqiti engine integration — foundation stage
+# Mawaqiti — engine integration status
 
-## Added modules
-- SolarPositionEngine: NOAA solar position approximation (altitude, azimuth, declination, equation of time).
-- GeoTimeEngine: geodesic distance/bearing and local-day bounds using the supplied device time zone.
-- HorizonEngine: directional horizon from real DEM elevation samples, including approximate effective-Earth curvature/refraction.
-- SolarEventSolver: numerical crossing search with bisection.
-- PrayerEngine: configurable twilight angles, terrain-aware sunrise/sunset, Dhuhr = solar noon + five minutes, and shadow-based Asr.
-- CalibrationEngine: signed bias and absolute-error statistics.
-- TerrainTileStore: local DEM file cache with SHA-256 integrity checks.
-- PrayerData: original annual reference timetable copied from the user's moakete1 repository.
+## Implemented in this branch
+- `SolarPositionEngine`: NOAA solar-position approximation (altitude, azimuth, declination and equation of time). It is not yet the verified high-precision runtime model.
+- `GeoTimeEngine`: geodesic distance/bearing and local-day boundaries using an explicitly supplied time zone.
+- `SolarEventSolver`: sampled crossing search with bisection refinement.
+- `PrayerEngine`: terrain-aware sunrise/sunset callback, solar transit refined beyond minute resolution, Dhuhr = transit + 5 minutes, and Asr shadow rule expressed as additional object-lengths beyond the noon-shadow baseline.
+- High-latitude Fajr/Isha fallback: angle-based night portion, one-seventh, or middle-of-night; fallback is only produced when the adjacent sunrise/sunset anchors exist. It deliberately returns null when polar conditions do not provide enough anchors.
+- `SeasonalTwilightCalibrator`: derives monthly median solar-depression angles from the saved table at the reference coordinates (35.520968, 43.472522), interpreted in Asia/Baghdad. Even-numbered calendar days are used for calibration; odd-numbered days are held out for validation. These are table-derived proxy angles, not independently measured astronomical angles, and are restricted to 2.5 km from the reference point.
+- `CalibrationEngine`: signed bias, MAE, median absolute error, RMSE, 95th-percentile and maximum absolute error, grouped by event and month.
+- `PrayerCalculationRepository`: day/month calculations and a held-out annual comparison against the preserved timetable. The timetable has no explicit source-year metadata in the code; selecting a validation year is therefore an assumption that must be confirmed from the original source.
+- `HorizonEngine` and `HorizonProfileStore`: 360-degree skyline calculation, curvature/refraction approximation, persistent cache, and per-ray attempted/valid DEM sample counts. A profile is rejected if any DEM samples are missing.
+- `TerrainTileStore`: local file cache with SHA-256 integrity verification. It is not a DEM downloader or decoder.
+- Android location permission flow and GPS/network-provider updates are connected to the Compose Today, Month and Validation screens. Calculations run on a background dispatcher.
+- `PrayerData.kt`: source timetable preserved; invalid dates are rejected and returned rows are defensive copies.
 
-## Scientific and implementation limits
-1. NOAA is an approximation, not NREL SPA. Benchmark before claiming high-precision astronomical accuracy.
-2. Default Fajr/Isha angles (17.5/15.5 degrees) are placeholders/configuration, not a globally calibrated seasonal model.
-3. DEM horizon geometry does not simulate clouds, dust, atmospheric visibility, or time-varying refraction.
-4. DEM input must have known CRS, horizontal units, vertical units and vertical datum. Do not mix incompatible elevation datums.
-5. TerrainTileStore is storage only: no Copernicus downloader or GeoTIFF/COG decoder has been connected yet; no world DEM is packaged in the APK.
-6. Device time zone is used as supplied. A reliable geographic time-zone boundary database is still required for arbitrary global coordinates.
-7. The annual reference timetable is preserved as source data; its provenance must be audited before every row is described as an independent visual observation.
+## External reference dependencies
+- Adhan Java 1.2.1 is packaged in the Android app as an independent prayer-time comparison adapter. It does not replace the Mawaqiti engine or local calibration.
+- solarpositioning 3.0.1 is test-only as an SPA reference oracle. It requires Java 17 records/APIs and is deliberately not packaged in the minSdk 23 APK.
+- Dependency licenses and scope are recorded in `THIRD_PARTY_NOTICES.md`.
 
-## Next integration work
-Connect device location and a DEM tile source/decoder, implement tile coverage selection and resumable downloads, add a tested annual calculation repository, then replace placeholder values in Home and Month screens. No Actions workflow is intentionally invoked during this stage.
+## Not implemented / release blockers
+1. Runtime solar positions still use NOAA. The SPA library is not yet ported or proven safe for Android API 23–25.
+2. No Copernicus GLO-90/GLO-30 downloader, GeoTIFF/COG decoder, CRS/georeferencing reader, or vertical-datum validation is connected. No DEM is bundled in the APK. Consequently, terrain correction is an engine capability only when a complete external ElevationSampler is supplied; the current app does not yet supply one.
+3. Geographic time-zone lookup from coordinates is not integrated. The app uses the device's configured time zone; this can be wrong if the device time zone does not match the selected location.
+4. The table-derived twilight profile is local to the reference area. Other locations use configurable fallback angles; no globally validated seasonal twilight model exists.
+5. The source timetable's provenance, exact sunrise definition (first limb vs full-disc), observation method, original year, and rounding convention still require confirmation.
+6. The exact user-requested Asr definition is represented as one extra object-length beyond the noon shadow baseline (factor 1.0); this needs comparison with the original source table before it is declared matched.
+7. Qibla, Hijri calendar, widgets, Adhan audio, notification scheduling, offline DEM management, accessibility, full Arabic/English localization and Play release requirements are not yet wired as production features. The previous gallery screens remain prototypes.
+8. No JVM tests or APK build have been executed in this development pass. All new tests are authored but unverified.
 
-## External reference libraries added
-- Adhan Java 1.2.1 is included in the Android app as an independent prayer-time comparison engine. It is Java 7 compatible and its API returns UTC-based instants. The adapter intentionally exposes its conventional results separately; it does not replace Mawaqiti's terrain-aware engine or local calibration policy.
-- solarpositioning 3.0.1 (SPA/Grena3) is included only in JVM unit tests as a high-accuracy solar-position oracle. It is deliberately excluded from the APK: its Java 17 record-based API is not a safe choice for the project's minSdk 23 compatibility target without a separate verified Android compatibility strategy.
-- External reference tests compare the existing NOAA position output against SPA with a broad sanity tolerance and verify that Adhan returns a chronologically ordered set of events. These tests have been authored but have NOT been executed yet.
+## Verification gates before manual GitHub Actions
+- Verify Gradle dependency resolution and compile all Kotlin sources.
+- Run unit/integration tests; fix every compile and runtime failure.
+- Run the odd-day holdout report at the confirmed reference year/location; publish per-prayer and per-month statistics with missing counts.
+- Validate against an independent SPA test-vector set and, separately, real field observations.
+- Implement the DEM acquisition/decoder and timezone lookup before claiming terrain-aware global operation.
+- Test API 23 and current Android devices, including approximate-only location permission and devices without GPS.
+- Only after these gates pass should the user manually run the workflow.
 
-## Accuracy and release gates still required
-1. Run all JVM tests and fix every compile/test failure before enabling the APK build.
-2. Benchmark a full year (including leap day) at the reference coordinates against the preserved annual table; report per-prayer MAE, median, bias, maximum absolute error and month-by-month distributions. Keep training/calibration dates separate from held-out validation dates.
-3. Resolve the source timetable's exact event definitions and provenance (first limb appearance vs full-disc sunrise, visual vs computed, time-zone convention and rounding).
-4. Replace NOAA runtime solar positions with an Android-23-safe implementation validated against SPA test vectors; do not ship the current approximation as a verified high-precision engine.
-5. Implement a seasonal twilight model from traceable observations; the present fixed default angles are not final.
-6. Agree and encode the exact Asr shadow rule; the Adhan adapter is a conventional Shafi/Hanafi comparison only.
-7. Implement and test a real DEM acquisition/decoder pipeline with coverage, missing-data flags, vertical datum checks, cache invalidation, rate limiting and offline behavior.
-8. Implement geographic time-zone lookup, location permission flows, and daylight-saving/date-line tests.
-9. Connect the engines to the Compose screens and verify the APK on API 23 and representative current Android versions/devices.
-
-**No zero-error or observational-accuracy claim is permitted until these gates pass.** GitHub Actions remains manual and has not been started by this integration work.
+**No zero-error claim is scientifically supportable. A successful APK build proves packaging, not observational accuracy. GitHub Actions has not been started by this work.**
