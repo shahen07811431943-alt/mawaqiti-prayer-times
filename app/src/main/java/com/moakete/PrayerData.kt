@@ -430,14 +430,15 @@ arrayOf("05:50", "07:13", "12:13", "02:50", "05:06", "06:27")  // 31
 
 // دالة جلب البيانات
 fun getTimes(month: Int, day: Int): Array<String> {
+require(month in 1..12) { "Month must be 1..12" }
 val monthArray = when (month) {
 1 -> month1; 2 -> month2; 3 -> month3; 4 -> month4
 5 -> month5; 6 -> month6; 7 -> month7; 8 -> month8
 9 -> month9; 10 -> month10; 11 -> month11; 12 -> month12
-else -> month1
+else -> error("Invalid month")
 }
-val dayIndex = if (day - 1 < monthArray.size) day - 1 else monthArray.size - 1
-return monthArray[dayIndex]
+require(day in 1..monthArray.size) { "Day is outside the reference month" }
+return monthArray[day - 1].copyOf()
 }
 
 } // نهاية الملف
