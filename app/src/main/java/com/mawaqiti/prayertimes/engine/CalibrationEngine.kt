@@ -26,11 +26,15 @@ data class CalibrationReport(
 data class YearCalibrationReport(
     val year: Int,
     val expectedObservationCount: Int,
+    val totalDayCount: Int,
+    val trainingDayCount: Int,
     val validationDayCount: Int,
     val validationDayParity: Int,
+    val trainingComparedObservationCount: Int,
     val comparedObservationCount: Int,
     val missingCalculatedCount: Int,
     val missingReferenceCount: Int,
+    val training: CalibrationReport?,
     val overall: CalibrationReport?,
     val byEvent: Map<String, CalibrationReport>,
     val byMonth: Map<Int, CalibrationReport>
