@@ -3,7 +3,12 @@ import java.util.Calendar
 import java.util.TimeZone
 import kotlin.math.*
 
-data class GeoPoint(val latitude:Double,val longitude:Double,val elevationMeters:Double=0.0) {
+data class GeoPoint(
+    val latitude: Double,
+    val longitude: Double,
+    val elevationMeters: Double = 0.0,
+    val elevationKnown: Boolean = true
+) {
  init {
         require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
         require(elevationMeters.isFinite())
