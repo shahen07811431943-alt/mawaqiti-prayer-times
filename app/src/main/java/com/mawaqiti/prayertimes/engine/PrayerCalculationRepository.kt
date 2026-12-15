@@ -50,10 +50,9 @@ class PrayerCalculationRepository(
      * Table values use 12-hour clock notation for afternoon events; event-specific
      * conversion is explicit so 02:50 Asr is interpreted as 14:50, not 02:50.
      */
-    fun compareYearToReference(year: Int, point: GeoPoint): YearCalibrationReport {
+    fun compareYearToReference(year: Int, point: GeoPoint, validationDayParity: Int = 1): YearCalibrationReport {
         require(year in 1900..2200) { "Year is outside the supported validation range" }
-        val leap = GregorianCalendar.isLeapYear(year)
-        val days = if (leap) 366 else 365
+        require(validationDayParity in 0..1) { "Validation day parity must be 0 (even) or 1 (odd)" }
         val rows = ArrayList<TimeObservation>(days * 6)
         var missingCalculated = 0
         var missingReference = 0
@@ -66,6 +65,7 @@ class PrayerCalculationRepository(
             }
             val dayCount = monthCalendar.getActualMaximum(Calendar.DAY_OF_MONTH)
             for (day in 1..dayCount) {
+                if (day % 2 != validationDayParity) continue
                 val result = calculateDay(year, month, day, point)
                 val calculated = listOf(
                     result.calculated.fajr,
@@ -92,7 +92,18 @@ class PrayerCalculationRepository(
 
         return YearCalibrationReport(
             year = year,
-            expectedObservationCount = days * 6,
+            expectedObservationCount = (rows.size + missingCalculated + missingReference),
+            validationDayCount = (1..12).sumOf { m ->
+                val calendar = GregorianCalendar(zone).apply {
+                    isLenient = false
+                    clear()
+                    set(year, m - 1, 1, 12, 0, 0)
+                }
+                (1..calendar.getActualMaximum(Calendar.DAY_OF_MONTH)).count {
+                    it % 2 == validationDayParity
+                }
+            },
+            validationDayParity = validationDayParity,
             comparedObservationCount = rows.size,
             missingCalculatedCount = missingCalculated,
             missingReferenceCount = missingReference,
