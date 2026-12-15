@@ -43,7 +43,7 @@ class PrayerEngine(private val config:PrayerConfig=PrayerConfig(),private val ho
    }
    time=minOf(time+60_000L,end)
   }
-  if(maximumAltitude<=-5.0) return null
+  if(maximumAltitude<=-5.0 || bestTime == start || bestTime == end) return null
 
   // Refine the maximum inside the one-minute scan bracket instead of returning
   // a value quantized to whole minutes.
