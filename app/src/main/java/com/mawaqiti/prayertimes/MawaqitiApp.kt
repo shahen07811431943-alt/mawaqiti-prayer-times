@@ -275,12 +275,18 @@ private fun ValidationScreen(
         Text("تُحسب الأيام وتُقارن الأوقات الستة…", color = Ui.sub)
     } else if (requested && report != null) {
         Text("النتائج: ${report.year}", fontWeight = FontWeight.Bold, color = Ui.gold)
-        Text("أيام الاختبار: ${report.validationDayCount} (فردية)")
-        Text("المقارنات المتاحة: ${report.comparedObservationCount} / ${report.expectedObservationCount}")
+        Text("أيام المعايرة: ${report.trainingDayCount} (زوجية)")
+        Text("أيام الاختبار المستقل: ${report.validationDayCount} (فردية)")
+        Text("مقارنات التدريب: ${report.trainingComparedObservationCount}")
+        Text("مقارنات الاختبار: ${report.comparedObservationCount} / ${report.validationDayCount * 6}")
+        Text("إجمالي أوقات السنة: ${report.expectedObservationCount}")
         Text("أوقات حسابها غير متاح: ${report.missingCalculatedCount}")
         Text("قيم مرجعية غير صالحة: ${report.missingReferenceCount}")
+        report.training?.let {
+            Text("MAE التدريب (ليس مقياس الدقة النهائي): %.1f ثانية".format(it.meanAbsoluteErrorSeconds))
+        }
         report.overall?.let {
-            Text("متوسط الخطأ المطلق: %.1f ثانية".format(it.meanAbsoluteErrorSeconds))
+            Text("MAE الاختبار المستقل: %.1f ثانية".format(it.meanAbsoluteErrorSeconds))
             Text("الانحياز الموقّع: %.1f ثانية".format(it.signedBiasSeconds))
             Text("الجذر التربيعي لمتوسط مربع الخطأ: %.1f ثانية".format(it.rootMeanSquareErrorSeconds))
             Text("المئين 95 للخطأ: %.1f ثانية".format(it.percentile95AbsoluteErrorSeconds))
