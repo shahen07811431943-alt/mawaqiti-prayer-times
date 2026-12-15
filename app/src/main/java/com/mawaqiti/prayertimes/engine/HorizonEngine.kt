@@ -10,7 +10,9 @@ data class HorizonPoint(
     val azimuthDeg: Double,
     val elevationAngleDeg: Double,
     val distanceMeters: Double,
-    val terrainElevationMeters: Double
+    val terrainElevationMeters: Double,
+    val validSampleCount: Int = 0,
+    val attemptedSampleCount: Int = 0
 )
 
 /**
@@ -43,11 +45,15 @@ class HorizonEngine(
         val azimuth = normalizeAzimuth(azimuthDeg)
         var best = HorizonPoint(azimuth, -90.0, 0.0, observer.elevationMeters)
         var distance = min(stepMeters, maxDistanceMeters)
+        var validSamples = 0
+        var attemptedSamples = 0
 
         while (distance <= maxDistanceMeters + 0.001) {
+            attemptedSamples++
             val coordinate = destination(observer, azimuth, distance)
             val terrain = sampler.elevationMeters(coordinate.latitude, coordinate.longitude)
             if (terrain != null && terrain.isFinite()) {
+                validSamples++
                 val curvatureDrop = distance * distance /
                     (2.0 * earthRadiusMeters * refractionFactor)
                 val relativeHeight = terrain - (observer.elevationMeters + eyeHeightMeters) - curvatureDrop
@@ -59,7 +65,10 @@ class HorizonEngine(
             if (distance >= maxDistanceMeters) break
             distance = nextSampleDistance(distance, stepMeters, maxDistanceMeters)
         }
-        return best
+        return best.copy(
+            validSampleCount = validSamples,
+            attemptedSampleCount = attemptedSamples
+        )
     }
 
     /**
@@ -150,16 +159,25 @@ data class HorizonProfile(
             point.azimuthDeg.isFinite() &&
                 point.elevationAngleDeg.isFinite() &&
                 point.distanceMeters.isFinite() && point.distanceMeters >= 0.0 &&
-                point.terrainElevationMeters.isFinite()
+                point.terrainElevationMeters.isFinite() &&
+                point.validSampleCount >= 0 && point.attemptedSampleCount >= point.validSampleCount
         }) { "Horizon profile contains invalid numeric samples" }
     }
 
-    /** Fraction of azimuth rays with at least one valid DEM sample. This does not prove full radial DEM coverage. */
+    /** Fraction of all attempted DEM samples that returned valid elevations. */
     val directionalCoverageRatio: Double
-        get() = points.count { it.distanceMeters > 0.0 }.toDouble() / points.size
+        get() {
+            val attempted = points.sumOf { it.attemptedSampleCount }
+            return if (attempted == 0) 0.0 else points.sumOf { it.validSampleCount }.toDouble() / attempted
+        }
 
+    /** Directions with no usable DEM sample at all. */
     val missingDirectionCount: Int
-        get() = points.count { it.distanceMeters <= 0.0 }
+        get() = points.count { it.validSampleCount == 0 || it.attemptedSampleCount == 0 }
+
+    /** Directions where at least one DEM query failed; these rays are not safe for precision timing. */
+    val incompleteDirectionCount: Int
+        get() = points.count { it.validSampleCount < it.attemptedSampleCount }
 
     fun elevationAt(azimuthDeg: Double): Double {
         val normalized = ((azimuthDeg % 360.0) + 360.0) % 360.0
