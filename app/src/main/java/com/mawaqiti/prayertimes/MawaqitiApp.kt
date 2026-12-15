@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.sp
 import com.mawaqiti.prayertimes.engine.GeoPoint
 import com.mawaqiti.prayertimes.engine.PrayerCalculationRepository
 import com.mawaqiti.prayertimes.engine.PrayerDayResult
+import com.mawaqiti.prayertimes.engine.PrayerEngine
+import com.mawaqiti.prayertimes.engine.SeasonalTwilightCalibrator
 import com.mawaqiti.prayertimes.engine.YearCalibrationReport
 import java.util.Calendar
 import java.util.TimeZone
@@ -47,7 +49,13 @@ fun MawaqitiApp(point: GeoPoint?, onRequestLocation: () -> Unit) {
     var tab by remember { mutableStateOf(MawaqitiTab.TODAY) }
     val zoneId = TimeZone.getDefault().id
     val zone = remember(zoneId) { TimeZone.getTimeZone(zoneId) }
-    val repository = remember(zoneId) { PrayerCalculationRepository(zone = zone) }
+    val twilightProfile = remember { SeasonalTwilightCalibrator.fromReferenceTable(2024) }
+    val prayerEngine = remember(twilightProfile) {
+        PrayerEngine(seasonalTwilightProfile = twilightProfile)
+    }
+    val repository = remember(zoneId, prayerEngine) {
+        PrayerCalculationRepository(engine = prayerEngine, zone = zone)
+    }
     val now = Calendar.getInstance(zone)
     val year = now.get(Calendar.YEAR)
     val month = now.get(Calendar.MONTH) + 1
@@ -118,7 +126,8 @@ fun MawaqitiApp(point: GeoPoint?, onRequestLocation: () -> Unit) {
             when (tab) {
                 MawaqitiTab.TODAY -> TodayScreen(
                     year, month, day, point, todayResult, loadingToday,
-                    repository, onRequestLocation
+                    repository, twilightProfile.anglesFor(month, point ?: GeoPoint(0.0, 0.0)) != null,
+                    onRequestLocation
                 )
                 MawaqitiTab.MONTH -> MonthScreen(
                     year, month, point, monthResults, loadingMonth,
@@ -138,7 +147,8 @@ fun MawaqitiApp(point: GeoPoint?, onRequestLocation: () -> Unit) {
 private fun TodayScreen(
     year: Int, month: Int, day: Int, point: GeoPoint?,
     result: PrayerDayResult?, loading: Boolean,
-    repository: PrayerCalculationRepository, onRequestLocation: () -> Unit
+    repository: PrayerCalculationRepository, seasonalCalibrationApplied: Boolean,
+    onRequestLocation: () -> Unit
 ) {
     Text("مواقيتي", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ui.dark)
     Text("%02d/%02d/%04d".format(day, month, year), color = Ui.sub)
@@ -150,6 +160,10 @@ private fun TodayScreen(
         CircularProgressIndicator()
     } else if (result != null) {
         Text("أوقات اليوم المحسوبة", fontWeight = FontWeight.Bold, color = Ui.gold)
+        Text(
+            if (seasonalCalibrationApplied) "معايرة الفجر والعشاء الموسمية المحلية مفعّلة" else "زوايا الفجر والعشاء الافتراضية؛ لا توجد معايرة محلية لهذا الموقع",
+            fontSize = 11.sp, color = Ui.sub
+        )
         PrayerRow("الفجر", repository.format(result.calculated.fajr))
         PrayerRow("الشروق", repository.format(result.calculated.sunrise))
         PrayerRow("الظهر", repository.format(result.calculated.dhuhr))
