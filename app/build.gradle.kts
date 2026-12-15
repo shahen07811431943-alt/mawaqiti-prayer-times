@@ -43,6 +43,15 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")
+
+    // MIT-licensed Java 7 prayer-time reference library; compatible with minSdk 23.
+    implementation("com.batoulapps.adhan:adhan:1.2.1")
+
+    // JVM-only high-accuracy SPA oracle. Deliberately test-only: v3 uses Java records
+    // and Java 17 APIs, so it is not included in the Android APK for minSdk 23.
+    testImplementation("net.e175.klaus:solarpositioning:3.0.1")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
