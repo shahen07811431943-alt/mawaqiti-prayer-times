@@ -22,6 +22,7 @@ class PrayerCalculationRepository(
     private val engine: PrayerEngine = PrayerEngine(),
     private val zone: TimeZone = TimeZone.getDefault()
 ) {
+    private val referenceZone = TimeZone.getTimeZone("Asia/Baghdad")
     fun calculateDay(year: Int, month: Int, day: Int, point: GeoPoint): PrayerDayResult {
         validateDate(year, month, day)
         val calculated = engine.calculate(year, month - 1, day, point, zone)
@@ -131,8 +132,11 @@ class PrayerCalculationRepository(
         )
     }
 
-    fun formatReferenceTime(year: Int, month: Int, day: Int, raw: String?, eventIndex: Int): String =
-        format(parseReferenceTime(year, month, day, raw, eventIndex))
+    fun formatReferenceTime(year: Int, month: Int, day: Int, raw: String?, eventIndex: Int): String {
+        val instant = parseReferenceTime(year, month, day, raw, eventIndex) ?: return "—:—"
+        val calendar = Calendar.getInstance(referenceZone).apply { timeInMillis = instant }
+        return "%02d:%02d".format(calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE))
+    }
 
     fun format(epochMillis: Long?): String {
         if (epochMillis == null) return "—:—"
@@ -162,7 +166,7 @@ class PrayerCalculationRepository(
             else -> return null
         }
         return try {
-            GregorianCalendar(zone).apply {
+            GregorianCalendar(referenceZone).apply {
                 isLenient = false
                 clear()
                 set(year, month - 1, day, localHour, minute, 0)
