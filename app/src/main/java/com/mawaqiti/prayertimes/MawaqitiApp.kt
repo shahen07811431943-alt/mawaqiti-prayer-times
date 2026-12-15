@@ -49,6 +49,10 @@ fun MawaqitiApp(point: GeoPoint?, onRequestLocation: () -> Unit) {
     var tab by remember { mutableStateOf(MawaqitiTab.TODAY) }
     val zoneId = TimeZone.getDefault().id
     val zone = remember(zoneId) { TimeZone.getTimeZone(zoneId) }
+    val now = Calendar.getInstance(zone)
+    val year = now.get(Calendar.YEAR)
+    val month = now.get(Calendar.MONTH) + 1
+    val day = now.get(Calendar.DAY_OF_MONTH)
     val twilightProfile = remember(year) { SeasonalTwilightCalibrator.fromReferenceTable(year, trainingDayParity = 0) }
     val prayerEngine = remember(twilightProfile) {
         PrayerEngine(seasonalTwilightProfile = twilightProfile)
@@ -56,10 +60,6 @@ fun MawaqitiApp(point: GeoPoint?, onRequestLocation: () -> Unit) {
     val repository = remember(zoneId, prayerEngine) {
         PrayerCalculationRepository(engine = prayerEngine, zone = zone)
     }
-    val now = Calendar.getInstance(zone)
-    val year = now.get(Calendar.YEAR)
-    val month = now.get(Calendar.MONTH) + 1
-    val day = now.get(Calendar.DAY_OF_MONTH)
     val seasonalCalibrationApplied = point?.let { twilightProfile.anglesFor(month, it) != null } ?: false
 
     var todayResult by remember { mutableStateOf<PrayerDayResult?>(null) }
