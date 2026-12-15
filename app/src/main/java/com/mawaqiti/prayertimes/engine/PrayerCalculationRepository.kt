@@ -63,7 +63,17 @@ class PrayerCalculationRepository(
                 it % 2 == validationDayParity
             }
         }
+        val totalDayCount = (1..12).sumOf { month ->
+            val calendar = GregorianCalendar(zone).apply {
+                isLenient = false
+                clear()
+                set(year, month - 1, 1, 12, 0, 0)
+            }
+            calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
+        }
+        val trainingDayCount = totalDayCount - validationDayCount
         val rows = ArrayList<TimeObservation>(validationDayCount * 6)
+        val trainingRows = ArrayList<TimeObservation>(trainingDayCount * 6)
         var missingCalculated = 0
         var missingReference = 0
 
@@ -75,7 +85,7 @@ class PrayerCalculationRepository(
             }
             val dayCount = monthCalendar.getActualMaximum(Calendar.DAY_OF_MONTH)
             for (day in 1..dayCount) {
-                if (day % 2 != validationDayParity) continue
+                val isValidationDay = day % 2 == validationDayParity
                 val result = calculateDay(year, month, day, point)
                 val calculated = listOf(
                     result.calculated.fajr,
@@ -91,10 +101,13 @@ class PrayerCalculationRepository(
                     val observed = parseReferenceTime(
                         year, month, day, result.reference.getOrNull(index), index
                     )
-                    if (predicted == null) missingCalculated++
-                    if (observed == null) missingReference++
+                    if (isValidationDay) {
+                        if (predicted == null) missingCalculated++
+                        if (observed == null) missingReference++
+                    }
                     if (predicted != null && observed != null) {
-                        rows += TimeObservation(names[index], predicted, observed, month)
+                        val observation = TimeObservation(names[index], predicted, observed, month)
+                        if (isValidationDay) rows += observation else trainingRows += observation
                     }
                 }
             }
@@ -102,12 +115,16 @@ class PrayerCalculationRepository(
 
         return YearCalibrationReport(
             year = year,
-            expectedObservationCount = validationDayCount * 6,
+            expectedObservationCount = totalDayCount * 6,
+            totalDayCount = totalDayCount,
+            trainingDayCount = trainingDayCount,
             validationDayCount = validationDayCount,
             validationDayParity = validationDayParity,
+            trainingComparedObservationCount = trainingRows.size,
             comparedObservationCount = rows.size,
             missingCalculatedCount = missingCalculated,
             missingReferenceCount = missingReference,
+            training = trainingRows.takeIf { it.isNotEmpty() }?.let(CalibrationEngine::evaluate),
             overall = rows.takeIf { it.isNotEmpty() }?.let(CalibrationEngine::evaluate),
             byEvent = CalibrationEngine.byEvent(rows),
             byMonth = CalibrationEngine.byMonth(rows)
